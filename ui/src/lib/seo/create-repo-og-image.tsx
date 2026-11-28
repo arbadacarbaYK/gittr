@@ -340,7 +340,13 @@ export async function createRepoOgImage(
         >
           {mark ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={mark} width={250} height={81} alt="" />
+            <img
+              src={mark}
+              width={230}
+              height={74}
+              alt=""
+              style={{ marginBottom: 16 }}
+            />
           ) : null}
           <div
             style={{

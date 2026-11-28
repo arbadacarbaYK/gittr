@@ -134,7 +134,13 @@ export function OgCardFrame({
       >
         {signature ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={signature} width={250} height={81} alt="" />
+          <img
+            src={signature}
+            width={230}
+            height={74}
+            alt=""
+            style={{ marginBottom: 16 }}
+          />
         ) : null}
         {footerMark ? (
           <div
