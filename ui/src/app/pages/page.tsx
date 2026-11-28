@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/pages",
   title: "Published pages",
   description: PAGES_DESCRIPTION,
-  imagePath: "/pages/opengraph-image",
+  imagePath: "/og/card/pages",
   imageAlt: "gittr Pages — sites on Nostr",
 });
 

@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/new",
   title: "Create or import",
   description: NEW_DESCRIPTION,
-  imagePath: "/new/opengraph-image",
+  imagePath: "/og/card/new",
   imageAlt:
     "gittr — create a Nostr git repo or import from GitHub, GitLab, Codeberg",
 });

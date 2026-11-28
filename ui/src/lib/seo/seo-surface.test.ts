@@ -112,7 +112,7 @@ describe("json-ld", () => {
       "Announce gits to Nostr from any forge and make them discoverable in one place — issues, pull requests, pages, apps, and bounties."
     );
     expect(SITE_TITLE_DEFAULT).toBe("gittr — gits announced to Nostr");
-    expect(HOME_CARD_PATH).toBe("/og/home-card");
+    expect(HOME_CARD_PATH).toBe("/og/card/home");
     expect(SITE_DESCRIPTION_DEFAULT.toLowerCase()).not.toMatch(/\bhost/);
   });
 });

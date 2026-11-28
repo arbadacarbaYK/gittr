@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/explore",
   title: "Explore Nostr git repos",
   description: EXPLORE_DESCRIPTION,
-  imagePath: "/explore/opengraph-image",
+  imagePath: "/og/card/explore",
   imageAlt: "gittr Explore — public Nostr git repositories",
 });
 

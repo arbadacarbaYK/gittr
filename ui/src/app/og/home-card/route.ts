@@ -1,9 +1,10 @@
-import { createGittrOgImage } from "@/lib/seo/create-og-image";
+import { createHubOgImage } from "@/lib/seo/create-og-image";
+import { HUB_OG } from "@/lib/seo/hub-og-cards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-static";
 
-/** Fresh path so Telegram does not reuse the cached `/opengraph-image` picture. */
+/** Previous homepage path. Still serves the current card if something refetches it. */
 export async function GET() {
-  return createGittrOgImage("gits announced to Nostr");
+  return createHubOgImage(HUB_OG.home);
 }

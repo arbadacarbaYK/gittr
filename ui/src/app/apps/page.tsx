@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/apps",
   title: "Apps — Nostr software catalog",
   description: APPS_DESCRIPTION,
-  imagePath: "/apps/opengraph-image",
+  imagePath: "/og/card/apps",
   imageAlt: "gittr Apps — NIP-82 software on Nostr",
 });
 

@@ -1,7 +1,8 @@
 import { GITTR_APP_OG_CARD_REV } from "@/lib/seo/app-og-card";
 import { createAppOgImage } from "@/lib/seo/create-app-og-image";
-import { OG_SIZE, createGittrOgImage } from "@/lib/seo/create-og-image";
+import { OG_SIZE, createHubOgImage } from "@/lib/seo/create-og-image";
 import { fetchAppOgData } from "@/lib/seo/fetch-app-og-data";
+import { HUB_OG } from "@/lib/seo/hub-og-cards";
 import { APPS_MINE_SEGMENT } from "@/lib/seo/software-app-path";
 
 export const runtime = "nodejs";
@@ -34,12 +35,12 @@ export default async function OpenGraphImage({
   const { id } = await params;
   const appId = decodeAppId(id || "");
   if (!appId || appId.toLowerCase() === APPS_MINE_SEGMENT) {
-    return createGittrOgImage("Apps — NIP-82 software on Nostr");
+    return createHubOgImage(HUB_OG.apps);
   }
   try {
     const data = await fetchAppOgData(appId);
     return createAppOgImage(data);
   } catch {
-    return createGittrOgImage("Apps — NIP-82 software on Nostr");
+    return createHubOgImage(HUB_OG.apps);
   }
 }

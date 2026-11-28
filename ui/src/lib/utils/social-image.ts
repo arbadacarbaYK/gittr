@@ -16,6 +16,13 @@ export function isOurGeneratedSocialCard(
     if (u.origin !== b.origin) return false;
     const path =
       (u.pathname.endsWith("/") ? u.pathname.slice(0, -1) : u.pathname) || "/";
+    if (
+      path === "/og/home-card" ||
+      path.startsWith("/og/card/") ||
+      path.startsWith("/og/profile/")
+    ) {
+      return true;
+    }
     return OUR_CARD_PATH_SUFFIXES.some((s) => path.endsWith(s) || path === s);
   } catch {
     return false;

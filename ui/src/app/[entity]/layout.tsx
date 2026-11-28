@@ -1,5 +1,5 @@
-import { resolveUserIconForMetadata } from "@/lib/utils/metadata-icon-resolver";
 import { shouldUseFastDocumentMetadata } from "@/lib/seo/is-rsc-client-navigation";
+import { profileOgImagePath } from "@/lib/seo/profile-og-card";
 import { getPublicSiteUrl } from "@/lib/utils/public-site-url";
 import {
   normalizeSocialImageUrl,
@@ -129,34 +129,12 @@ export async function generateMetadata({
       : userDescription
     : `Profile for ${actualName} on gittr - Decentralized Git on Nostr`;
 
-  // Resolve user icon (profile picture or default)
-  let iconUrl = `${baseUrl}/opengraph-image`; // Default fallback
-  try {
-    // Try user's picture from metadata first
-    if (userMetadata?.picture && userMetadata.picture.startsWith("http")) {
-      iconUrl = userMetadata.picture;
-      console.log(
-        "[Metadata] Using user picture from metadata:",
-        iconUrl.substring(0, 50)
-      );
-    } else {
-      // Fallback to resolver
-      iconUrl = await resolveUserIconForMetadata(
-        resolvedParams.entity,
-        baseUrl,
-        800
-      );
-    }
-  } catch (error) {
-    // If resolution fails, use default
-    console.warn(
-      "[Metadata] Failed to resolve user icon, using default:",
-      error
-    );
-  }
-
-  // Ensure iconUrl is absolute
-  iconUrl = normalizeSocialImageUrl(iconUrl, baseUrl);
+  // Composed 1200×630 card (name, about, avatar). A raw kind-0 picture is
+  // often a small square, and messengers drop it when the size hint is wrong.
+  const iconUrl = normalizeSocialImageUrl(
+    profileOgImagePath(resolvedParams.entity),
+    baseUrl
+  );
 
   console.log("[Metadata] Final metadata:", {
     title: actualName,

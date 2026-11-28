@@ -114,7 +114,7 @@ Relative README images (`![…](file-fetch.gif)`) resolve against **that markdow
 
 Repo **avatars** (Explore cards vs the repo header): stored / NIP-34 `image` → GitHub/GitLab/Codeberg raw logo file → bridge `/api/og/repo-image?avatar=1` (raw bytes) → owner kind-0 picture (`https` or inline `data:image/…` SVG). GRASP-only clones and `ai:user@host/…` strings are not GitHub. Never use JSON `file-content` as `<img src>` — that used to wipe the header to `/logo.svg`. The header stacks the same layers as Explore so a missing repo logo still shows the owner picture.
 
-**Profile page avatars** use the same kind-0 `picture` (not the repo logo). `useBlossomMediaSrc` / `blossomMediaFallbackUrls` must pass through `data:image/…` — treating only `http(s)` as valid used to show `/logo.svg` on `/{npub}` while Explore still showed the inline SVG. Helper: `isDisplayableProfilePicture`. Social `og:image` in `[entity]/layout.tsx` still prefers `https` only (inline data URIs are too large for meta tags).
+**Profile page avatars** use the same kind-0 `picture` (not the repo logo). `useBlossomMediaSrc` / `blossomMediaFallbackUrls` must pass through `data:image/…` — treating only `http(s)` as valid used to show `/logo.svg` on `/{npub}` while Explore still showed the inline SVG. Helper: `isDisplayableProfilePicture`. Social `og:image` in `[entity]/layout.tsx` points at the composed profile card (`/og/profile/{entity}`), which draws the https kind-0 picture inside the PNG. Inline data URIs stay off the meta tag.
 
 Normal READMEs (up to ~200 KB) format automatically; only enormous bodies need **Show formatted README**.
 
