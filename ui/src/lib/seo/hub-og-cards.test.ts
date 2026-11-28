@@ -14,7 +14,7 @@ describe("hub share cards", () => {
     const home = `${HUB_OG.home.title} ${HUB_OG.home.line}`.toLowerCase();
     expect(home).toContain("nostr");
     expect(home).not.toMatch(/\bhost/);
-    expect(hubOgImagePath("home")).toBe("/og/scene/home");
+    expect(hubOgImagePath("home")).toBe("/og/live/home");
   });
 
   it("gives each shared page its own title and picture path", () => {
@@ -25,7 +25,7 @@ describe("hub share cards", () => {
     expect(hubOgCard("apps")?.mark).toBe("NIP-82");
     expect(hubOgCard("pages")?.line.toLowerCase()).toContain("site");
     expect(hubOgCard("missing")).toBeNull();
-    expect(hubOgImagePath("nostrGit")).toBe("/og/scene/nostr-git");
+    expect(hubOgImagePath("nostrGit")).toBe("/og/live/nostr-git");
   });
 
   it("still understands the old splash taglines", () => {
@@ -38,7 +38,7 @@ describe("hub share cards", () => {
   it("treats the fresh card paths as our own 1200×630 images", () => {
     expect(
       isOurGeneratedSocialCard(
-        "https://gittr.space/og/scene/home",
+        "https://gittr.space/og/live/home",
         "https://gittr.space"
       )
     ).toBe(true);

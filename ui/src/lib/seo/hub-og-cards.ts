@@ -24,25 +24,25 @@ export const HUB_OG = {
   new: {
     id: "new",
     title: "Create or import",
-    line: "A Nostr git, or a mirror from GitHub, GitLab, and Codeberg.",
+    line: "Bring a repository onto Nostr, or start a new one.",
     mark: "NIP-34",
   },
   explore: {
     id: "explore",
-    title: "Explore",
-    line: "Public repositories announced to Nostr.",
+    title: "Repos on Nostr",
+    line: "Public gits, from any forge. One directory.",
     mark: "NIP-34",
   },
   apps: {
     id: "apps",
-    title: "Apps",
-    line: "Software on Nostr, linked to the git that built it.",
+    title: "Apps on Nostr",
+    line: "Installable software, announced from the git that built it.",
     mark: "NIP-82",
   },
   pages: {
     id: "pages",
-    title: "Pages",
-    line: "Sites published from a repository, on Nostr.",
+    title: "Published sites",
+    line: "Push the repository. The site is live to open.",
     mark: "",
   },
   help: {
@@ -96,7 +96,7 @@ const BY_TAGLINE: Record<string, HubOgCard> = {
  */
 export function hubOgImagePath(id: HubOgId | HubOgCard["id"]): string {
   const card = BY_ID[id] ?? HUB_OG[id as HubOgId];
-  return `/og/scene/${card.id}`;
+  return `/og/live/${card.id}`;
 }
 
 export function hubOgCard(surface: string): HubOgCard | null {

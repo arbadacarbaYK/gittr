@@ -1,9 +1,9 @@
 /**
  * Homepage picture URL. Telegram caches by path and ignores Next’s `?hash`,
  * so a new drawing needs a path that bot has never fetched.
- * `/og/card/home` is the previous title card; `/og/scene/home` is the current drawing.
+ * `/og/card/home` and `/og/scene/home` are older drawings; `/og/live/home` is current.
  */
-export const HOME_CARD_PATH = "/og/scene/home";
+export const HOME_CARD_PATH = "/og/live/home";
 
 /** Default site title (also used in Open Graph / Twitter). */
 export const SITE_TITLE_DEFAULT = "gittr — gits announced to Nostr";

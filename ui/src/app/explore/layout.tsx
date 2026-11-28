@@ -7,10 +7,10 @@ import {
 
 export const metadata = buildPageSiteMetadata({
   path: "/explore",
-  title: "Explore Nostr git repos",
+  title: "Repos on Nostr",
   description: EXPLORE_DESCRIPTION,
-  imagePath: "/og/scene/explore",
-  imageAlt: "gittr Explore — public Nostr git repositories",
+  imagePath: "/og/live/explore",
+  imageAlt: "Repos on Nostr — public gits from any forge, in one directory",
 });
 
 export default function ExploreLayout({ children }: { children: ReactNode }) {

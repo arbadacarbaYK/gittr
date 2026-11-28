@@ -7,10 +7,10 @@ import { GittrPagesClient } from "./GittrPagesClient";
 
 export const metadata = buildPageSiteMetadata({
   path: "/pages",
-  title: "Published pages",
+  title: "Published sites",
   description: PAGES_DESCRIPTION,
-  imagePath: "/og/scene/pages",
-  imageAlt: "gittr Pages — sites on Nostr",
+  imagePath: "/og/live/pages",
+  imageAlt: "Published sites — a repository push becomes a site you can open",
 });
 
 const pagesBase = (

@@ -16,7 +16,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/nostr-git",
   title: "Why Nostr git",
   description: NOSTR_GIT_DESCRIPTION,
-  imagePath: "/og/scene/nostr-git",
+  imagePath: "/og/live/nostr-git",
   imageAlt: "Why Nostr git — repos, pages, and apps that stay yours",
 });
 

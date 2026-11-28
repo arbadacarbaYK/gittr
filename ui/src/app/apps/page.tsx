@@ -7,10 +7,10 @@ import { AppsDirectoryClient } from "./AppsDirectoryClient";
 
 export const metadata = buildPageSiteMetadata({
   path: "/apps",
-  title: "Apps — Nostr software catalog",
+  title: "Apps on Nostr",
   description: APPS_DESCRIPTION,
-  imagePath: "/og/scene/apps",
-  imageAlt: "gittr Apps — NIP-82 software on Nostr",
+  imagePath: "/og/live/apps",
+  imageAlt: "Apps on Nostr — installable software announced from the git",
 });
 
 export default function AppsPage() {
