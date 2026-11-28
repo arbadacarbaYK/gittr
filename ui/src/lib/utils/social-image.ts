@@ -24,6 +24,7 @@ export function isOurGeneratedSocialCard(
       path.startsWith("/og/sign/") ||
       path.startsWith("/og/person/") ||
       path.startsWith("/og/repo/") ||
+      path.startsWith("/og/git/") ||
       path.startsWith("/og/app/") ||
       path.startsWith("/og/profile/")
     ) {

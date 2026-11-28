@@ -184,12 +184,6 @@ export async function createRepoOgImage(
             >
               {data.ownerLabel}
             </div>
-            {data.description ? (
-              <OgWrappedDescription
-                text={data.description}
-                width={data.logoDataUrl ? 640 : 960}
-              />
-            ) : null}
 
             {(data.sourceStars != null ||
               data.sourceForks != null ||
@@ -303,6 +297,13 @@ export async function createRepoOgImage(
                 ) : null}
               </div>
             )}
+
+            {data.description ? (
+              <OgWrappedDescription
+                text={data.description}
+                width={data.logoDataUrl ? 640 : 960}
+              />
+            ) : null}
           </div>
 
           {data.logoDataUrl ? (

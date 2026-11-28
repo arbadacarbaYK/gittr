@@ -104,9 +104,8 @@ export async function generateMetadata({
       : encodeURIComponent(resolvedParams.entity);
     const pathRepo = encodeURIComponent(decodedRepo);
     const url = `${baseUrl}/${pathEntity}/${pathRepo}`;
-    // Composed dark card. ?v= busts X/Telegram when only a dependency file changed
-    // (Next’s content-hash on this route may not move).
-    const cardUrl = `${baseUrl}/og/repo/${pathEntity}/${pathRepo}`;
+    // Fresh path so Telegram fetches this drawing. A query string is not enough.
+    const cardUrl = `${baseUrl}/og/git/${pathEntity}/${pathRepo}`;
 
     let ownerDisplayName = ownerName;
     if (ownerPubkey) {
@@ -235,7 +234,7 @@ export async function generateMetadata({
     const url = `${baseUrl}/${encodeURIComponent(
       resolvedParams.entity
     )}/${encodeURIComponent(decodedRepo)}`;
-    const cardUrl = `${baseUrl}/og/repo/${encodeURIComponent(
+    const cardUrl = `${baseUrl}/og/git/${encodeURIComponent(
       resolvedParams.entity
     )}/${encodeURIComponent(decodedRepo)}`;
 

@@ -298,13 +298,11 @@ async function fetchNostrStarCount(
     const events: any[] = [];
     return await new Promise<number | null>((resolve) => {
       let settled = false;
-      let earlyTimer: ReturnType<typeof setTimeout> | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
       const finish = () => {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
-        if (earlyTimer) clearTimeout(earlyTimer);
         try {
           pool.close();
         } catch {
@@ -313,6 +311,8 @@ async function fetchNostrStarCount(
         const { count } = aggregateRepoStarReactions(events as any);
         resolve(count);
       };
+      // Wait the whole window. Ending on the first relay's EOSE dropped
+      // stars that live on a slower relay.
       timer = setTimeout(finish, timeoutMs);
       try {
         pool.subscribe(
@@ -326,10 +326,6 @@ async function fetchNostrStarCount(
           OG_RELAYS,
           (event: any) => {
             events.push(event);
-            // Stars are decorative on the card — don't wait out the full window.
-            if (events.length >= 3 && !earlyTimer) {
-              earlyTimer = setTimeout(finish, 120);
-            }
           }
         );
       } catch {
@@ -557,7 +553,7 @@ export async function fetchRepoOgData(
 ): Promise<RepoOgData> {
   const repoName = cleanRepoName(repo);
   // Hard budget for social crawlers (X often drops images after ~3–5s total).
-  const HARD_MS = 2800;
+  const HARD_MS = 4200;
   const started = Date.now();
   const remaining = () => Math.max(120, HARD_MS - (Date.now() - started));
   const ownerPubkey = await resolveOgOwnerPubkey(
@@ -587,22 +583,6 @@ export async function fetchRepoOgData(
     fetchOwnerProfile(ownerPubkey, Math.min(900, remaining())),
   ]);
 
-  if (remaining() < 200) {
-    let description = announcement.description;
-    if (description && description.length > 200) {
-      description = `${description.slice(0, 197)}…`;
-    }
-    return {
-      repoName,
-      ownerLabel: owner.label,
-      description,
-      logoDataUrl: null,
-      sourceStars: null,
-      sourceForks: null,
-      nostrStars: null,
-    };
-  }
-
   const phase2Budget = remaining();
   const [logoDataUrl, githubMeta, nostrStars] = await Promise.all([
     Promise.race([
@@ -628,7 +608,7 @@ export async function fetchRepoOgData(
           description: null,
         } as GithubMeta),
     announcement.eventId
-      ? fetchNostrStarCount(announcement.eventId, Math.min(700, phase2Budget))
+      ? fetchNostrStarCount(announcement.eventId, Math.min(1600, phase2Budget))
       : Promise.resolve(null),
   ]);
 
@@ -643,14 +623,14 @@ export async function fetchRepoOgData(
     description,
     logoDataUrl,
     sourceStars:
-      typeof githubMeta.stars === "number" && githubMeta.stars > 0
+      typeof githubMeta.stars === "number" && githubMeta.stars >= 0
         ? githubMeta.stars
         : null,
     sourceForks:
-      typeof githubMeta.forks === "number" && githubMeta.forks > 0
+      typeof githubMeta.forks === "number" && githubMeta.forks >= 0
         ? githubMeta.forks
         : null,
     nostrStars:
-      typeof nostrStars === "number" && nostrStars > 0 ? nostrStars : null,
+      typeof nostrStars === "number" && nostrStars >= 0 ? nostrStars : null,
   };
 }

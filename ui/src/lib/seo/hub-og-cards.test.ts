@@ -48,5 +48,11 @@ describe("hub share cards", () => {
         "https://gittr.space"
       )
     ).toBe(true);
+    expect(
+      isOurGeneratedSocialCard(
+        "https://gittr.space/og/git/npub1abc/gittr",
+        "https://gittr.space"
+      )
+    ).toBe(true);
   });
 });
