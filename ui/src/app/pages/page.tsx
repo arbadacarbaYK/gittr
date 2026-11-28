@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/pages",
   title: "Published sites",
   description: PAGES_DESCRIPTION,
-  imagePath: "/og/live/pages",
+  imagePath: "/og/sign/pages",
   imageAlt: "Published sites — a repository push becomes a site you can open",
 });
 

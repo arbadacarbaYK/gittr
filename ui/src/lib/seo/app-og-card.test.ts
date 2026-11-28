@@ -2,7 +2,6 @@ import { nip19 } from "nostr-tools";
 import { describe, expect, it } from "vitest";
 
 import {
-  GITTR_APP_OG_CARD_REV,
   appOgAuthorLabel,
   appOgImagePath,
   formatAppOgCount,
@@ -16,10 +15,10 @@ const PK = "ab".repeat(32);
 describe("appOgImagePath", () => {
   it("points each package at its own card and leaves the hub splash for /apps", () => {
     expect(appOgImagePath("io.github.jooray.localhoststudio")).toBe(
-      `/apps/io.github.jooray.localhoststudio/opengraph-image?v=${GITTR_APP_OG_CARD_REV}`
+      "/og/app/io.github.jooray.localhoststudio"
     );
-    expect(appOgImagePath("mine")).toBe("/apps/opengraph-image");
-    expect(appOgImagePath("")).toBe("/apps/opengraph-image");
+    expect(appOgImagePath("mine")).toBe("/og/sign/apps");
+    expect(appOgImagePath("")).toBe("/og/sign/apps");
   });
 });
 

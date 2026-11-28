@@ -9,14 +9,12 @@ import {
   platformHintToLabel,
 } from "../nostr/nip82-software";
 
-import { softwareAppPath } from "./software-app-path";
-
 /**
  * Bump when the app share-card drawing changes.
  * `opengraph-image.tsx` / `twitter-image.tsx` repeat this token in a comment
  * so Next’s file hash moves, and the page `?v=` uses this constant.
  */
-export const GITTR_APP_OG_CARD_REV = "app1";
+export const GITTR_APP_OG_CARD_REV = "app2";
 
 export type AppOgCatalogSlice = {
   appId?: string;
@@ -57,8 +55,8 @@ const TAG_LIMIT = 6;
 
 export function appOgImagePath(appId: string): string {
   const id = (appId || "").trim();
-  if (!id || id.toLowerCase() === "mine") return "/apps/opengraph-image";
-  return `${softwareAppPath(id)}/opengraph-image?v=${GITTR_APP_OG_CARD_REV}`;
+  if (!id || id.toLowerCase() === "mine") return "/og/sign/apps";
+  return `/og/app/${encodeURIComponent(id)}`;
 }
 
 export function formatAppOgCount(n: number): string {

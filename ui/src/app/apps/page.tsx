@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/apps",
   title: "Apps on Nostr",
   description: APPS_DESCRIPTION,
-  imagePath: "/og/live/apps",
+  imagePath: "/og/sign/apps",
   imageAlt: "Apps on Nostr — installable software announced from the git",
 });
 

@@ -4,7 +4,7 @@ import {
   OG_SIZE,
   OgCardFrame,
   OgWrappedLine,
-  loadGittrMarkDataUrl,
+  loadGittrSignatureDataUrl,
 } from "./create-og-image";
 import type { ProfileOgData } from "./fetch-profile-og-data";
 
@@ -24,13 +24,13 @@ function initial(name: string): string {
 export async function createProfileOgImage(
   data: ProfileOgData
 ): Promise<ImageResponse> {
-  const brand = await loadGittrMarkDataUrl(64);
+  const signature = await loadGittrSignatureDataUrl(250);
   const size = nameSize(data.name);
   const textWidth = 720;
 
   return new ImageResponse(
     (
-      <OgCardFrame brand={brand}>
+      <OgCardFrame signature={signature}>
         <div
           style={{
             display: "flex",
@@ -107,14 +107,14 @@ export async function createProfileOgImage(
                 width: 220,
                 height: 220,
                 borderRadius: 110,
-                border: "2px solid rgb(45, 90, 88)",
-                background: "rgb(16, 32, 34)",
+                border: "2px solid rgb(90, 58, 24)",
+                background: "rgb(32, 22, 12)",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
                 fontSize: 92,
                 fontWeight: 700,
-                color: "rgb(45, 180, 170)",
+                color: "rgb(247, 147, 26)",
               }}
             >
               {initial(data.name)}

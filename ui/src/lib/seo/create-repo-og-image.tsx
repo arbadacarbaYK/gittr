@@ -4,7 +4,6 @@ import { OG_SIZE } from "@/lib/seo/create-og-image";
 import { type RepoOgData, formatOgCount } from "@/lib/seo/fetch-repo-og-data";
 
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 
@@ -23,12 +22,12 @@ async function svgToPngDataUrl(
   }
 }
 
-async function gittrMarkDataUrl(): Promise<string | null> {
+async function gittrSignatureDataUrl(): Promise<string | null> {
   try {
-    const svgPath = join(process.cwd(), "public", "logo.svg");
-    const svgBuffer = await readFile(svgPath);
-    const pngBuffer = await sharp(svgBuffer)
-      .resize(64, 64, { fit: "contain" })
+    const pngBuffer = await sharp(
+      join(process.cwd(), "public", "brand", "gittr-lockup.png")
+    )
+      .resize(250, undefined, { fit: "inside" })
       .png()
       .toBuffer();
     return `data:image/png;base64,${pngBuffer.toString("base64")}`;
@@ -114,7 +113,7 @@ export async function createRepoOgImage(
   data: RepoOgData
 ): Promise<ImageResponse> {
   const [mark, githubMark, forkMark, starMark] = await Promise.all([
-    gittrMarkDataUrl(),
+    gittrSignatureDataUrl(),
     githubMarkDataUrl(),
     forkMarkDataUrl(),
     starMarkDataUrl(),
@@ -339,33 +338,10 @@ export async function createRepoOgImage(
             paddingBottom: 8,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              background: "rgb(22, 26, 36)",
-              border: "1px solid rgb(50, 56, 70)",
-              borderRadius: 999,
-              padding: "10px 18px 10px 12px",
-            }}
-          >
-            {mark ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={mark} width={28} height={28} alt="" />
-            ) : null}
-            <div
-              style={{
-                display: "flex",
-                fontSize: 22,
-                fontWeight: 600,
-                color: "rgb(200, 210, 225)",
-              }}
-            >
-              gittr · nostr
-            </div>
-          </div>
+          {mark ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={mark} width={250} height={81} alt="" />
+          ) : null}
           <div
             style={{
               display: "flex",
@@ -385,7 +361,7 @@ export async function createRepoOgImage(
             bottom: 0,
             height: 6,
             display: "flex",
-            background: "rgb(45, 180, 170)",
+            background: "rgb(247, 147, 26)",
           }}
         />
       </div>

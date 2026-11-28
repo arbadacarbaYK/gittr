@@ -54,7 +54,7 @@ describe("profile share card", () => {
 
   it("points messengers at the composed card", () => {
     expect(profileOgImagePath("DrShift")).toBe(
-      "/og/profile/DrShift?v=profile1"
+      "/og/person/DrShift"
     );
   });
 });

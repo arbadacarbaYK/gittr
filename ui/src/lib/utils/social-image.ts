@@ -21,6 +21,10 @@ export function isOurGeneratedSocialCard(
       path.startsWith("/og/card/") ||
       path.startsWith("/og/scene/") ||
       path.startsWith("/og/live/") ||
+      path.startsWith("/og/sign/") ||
+      path.startsWith("/og/person/") ||
+      path.startsWith("/og/repo/") ||
+      path.startsWith("/og/app/") ||
       path.startsWith("/og/profile/")
     ) {
       return true;

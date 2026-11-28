@@ -9,9 +9,9 @@ import { decodeOgOwnerPubkey } from "./og-owner-pubkey";
 
 /**
  * Bump when the profile share-card drawing changes.
- * The `?v=` on `/og/profile/{entity}` is what messengers fetch. Bump it with the drawing.
+ * `/og/person/{entity}` is a new path so Telegram fetches the signature card.
  */
-export const GITTR_PROFILE_OG_CARD_REV = "profile1";
+export const GITTR_PROFILE_OG_CARD_REV = "person1";
 
 export type ProfileOgCardModel = {
   name: string;
@@ -22,9 +22,7 @@ export type ProfileOgCardModel = {
 };
 
 export function profileOgImagePath(entity: string): string {
-  return `/og/profile/${encodeURIComponent(
-    entity
-  )}?v=${GITTR_PROFILE_OG_CARD_REV}`;
+  return `/og/person/${encodeURIComponent(entity)}`;
 }
 
 export function shortOgNpub(pubkeyOrNpub: string): string {

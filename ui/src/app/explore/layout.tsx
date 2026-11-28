@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/explore",
   title: "Repos on Nostr",
   description: EXPLORE_DESCRIPTION,
-  imagePath: "/og/live/explore",
+  imagePath: "/og/sign/explore",
   imageAlt: "Repos on Nostr — public gits from any forge, in one directory",
 });
 

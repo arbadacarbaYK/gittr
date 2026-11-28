@@ -116,8 +116,6 @@ function homeScene(fonts: string): string {
     <circle cx="760" cy="160" r="6" fill="#eafffb"/>
     <path d="M120 400 A248 166 0 0 0 430 471" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
     ${dots}
-    <text x="1160" y="548" text-anchor="end" fill="${ORANGE}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700">Gits announced to Nostr</text>
-    <text x="1160" y="586" text-anchor="end" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="22">From any forge. One place to find them.</text>
     `,
     fonts
   );
@@ -130,7 +128,7 @@ function productSvg(
   const sentence = card.lines
     .map(
       (line, index) =>
-        `<text x="56" y="${236 + index * 36}" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="24">${esc(
+        `<text x="56" y="${168 + index * 36}" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="24">${esc(
           line
         )}</text>`
     )
@@ -139,7 +137,7 @@ function productSvg(
     .map((step, index) => {
       const x = 72 + index * 176;
       const last = index === card.steps.length - 1;
-      return `<text x="${x}" y="430" text-anchor="middle" fill="${
+      return `<text x="${x}" y="360" text-anchor="middle" fill="${
         last ? ORANGE : INK
       }" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="22" font-weight="700">${esc(
         step
@@ -172,15 +170,14 @@ function productSvg(
   ${fonts}
   <rect width="${W}" height="${H}" fill="${BG}"/>
   <rect width="${W}" height="6" fill="${ORANGE}"/>
-  <text x="124" y="96" fill="${ORANGE}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700">gittr</text>
-  <text x="56" y="172" fill="${ORANGE}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="48" font-weight="700">${esc(
+  <text x="56" y="108" fill="${ORANGE}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="48" font-weight="700">${esc(
     card.title
   )}</text>
   ${sentence}
-  <line x1="72" y1="368" x2="424" y2="368" stroke="${ORANGE}" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="72" cy="368" r="6" fill="${ORANGE}"/>
-  <circle cx="248" cy="368" r="6" fill="${ORANGE}"/>
-  <circle cx="424" cy="368" r="7" fill="${INK}"/>
+  <line x1="72" y1="300" x2="424" y2="300" stroke="${ORANGE}" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="72" cy="300" r="6" fill="${ORANGE}"/>
+  <circle cx="248" cy="300" r="6" fill="${ORANGE}"/>
+  <circle cx="424" cy="300" r="7" fill="${INK}"/>
   ${steps}
   ${panels}
 </svg>`;
@@ -342,15 +339,27 @@ export async function renderHubScenePng(id: string): Promise<Buffer> {
 
   if (id === "home" || (!SHOTS[id] && !PANELS[id])) {
     const base = await sharp(Buffer.from(homeScene(fonts))).png().toBuffer();
-    if (!logo) return base;
-    const mark = await sharp(logo)
-      .resize(HOME_LOGO.size, HOME_LOGO.size, { fit: "contain" })
-      .png()
-      .toBuffer();
-    return sharp(base)
-      .composite([{ input: mark, left: HOME_LOGO.left, top: HOME_LOGO.top }])
-      .png()
-      .toBuffer();
+    const layers: { input: Buffer; left: number; top: number }[] = [];
+    if (logo) {
+      const mark = await sharp(logo)
+        .resize(HOME_LOGO.size, HOME_LOGO.size, { fit: "contain" })
+        .png()
+        .toBuffer();
+      layers.push({ input: mark, left: HOME_LOGO.left, top: HOME_LOGO.top });
+    }
+    try {
+      const signature = await sharp(
+        join(process.cwd(), "public", "brand", "gittr-signature.png")
+      )
+        .resize(280, undefined, { fit: "inside" })
+        .png()
+        .toBuffer();
+      layers.push({ input: signature, left: 880, top: 470 });
+    } catch {
+      /* orbit still reads as the homepage */
+    }
+    if (layers.length === 0) return base;
+    return sharp(base).composite(layers).png().toBuffer();
   }
 
   const card = SHOTS[id] ?? PANELS[id]!;
@@ -358,12 +367,16 @@ export async function renderHubScenePng(id: string): Promise<Buffer> {
     .png()
     .toBuffer();
   const layers: { input: Buffer; left: number; top: number }[] = [];
-  if (logo) {
-    layers.push({
-      input: await sharp(logo).resize(52, 52, { fit: "contain" }).png().toBuffer(),
-      left: 56,
-      top: 56,
-    });
+  try {
+    const lockup = await sharp(
+      join(process.cwd(), "public", "brand", "gittr-lockup.png")
+    )
+      .resize(280, undefined, { fit: "inside" })
+      .png()
+      .toBuffer();
+    layers.push({ input: lockup, left: 56, top: 400 });
+  } catch {
+    /* the page title still names the card */
   }
   if (card.kind === "shot") {
     const shot = await roundedShot(card.file, 520);

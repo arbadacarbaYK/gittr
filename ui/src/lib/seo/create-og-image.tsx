@@ -31,6 +31,23 @@ export async function loadGittrMarkDataUrl(
   }
 }
 
+/** Moon + drawn “gittr” + “announced to nostr”. Not a system font. */
+export async function loadGittrSignatureDataUrl(
+  width: number
+): Promise<string | null> {
+  try {
+    const pngBuffer = await sharp(
+      join(process.cwd(), "public", "brand", "gittr-lockup.png")
+    )
+      .resize(width, undefined, { fit: "inside" })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${pngBuffer.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 /** Satori draws one unwrapped line per text node. Split so the sentence wraps. */
 export function OgWrappedLine({
   text,
@@ -75,17 +92,17 @@ export function OgWrappedLine({
 }
 
 /**
- * Shared frame with repo and app cards: dark gradient, words on the left,
- * mark on the right, brand bottom-right. X paints a chip on the bottom-left,
- * so that corner stays empty. Teal bar is the family accent.
+ * Shared frame with repo and app cards: dark canvas, words on the left,
+ * the signature bottom-right. X paints a chip on the bottom-left,
+ * so that corner stays empty. Orange bar matches the site.
  */
 export function OgCardFrame({
   children,
-  brand,
+  signature,
   footerMark,
 }: {
   children: ReactNode;
-  brand: string | null;
+  signature: string | null;
   footerMark?: string;
 }) {
   return (
@@ -115,33 +132,10 @@ export function OgCardFrame({
           paddingBottom: 8,
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            background: "rgb(22, 26, 36)",
-            border: "1px solid rgb(50, 56, 70)",
-            borderRadius: 999,
-            padding: "10px 18px 10px 12px",
-          }}
-        >
-          {brand ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand} width={28} height={28} alt="" />
-          ) : null}
-          <div
-            style={{
-              display: "flex",
-              fontSize: 22,
-              fontWeight: 600,
-              color: "rgb(200, 210, 225)",
-            }}
-          >
-            gittr · nostr
-          </div>
-        </div>
+        {signature ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={signature} width={250} height={81} alt="" />
+        ) : null}
         {footerMark ? (
           <div
             style={{
@@ -162,7 +156,7 @@ export function OgCardFrame({
           bottom: 0,
           height: 6,
           display: "flex",
-          background: "rgb(45, 180, 170)",
+          background: "rgb(247, 147, 26)",
         }}
       />
     </div>

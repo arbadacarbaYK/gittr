@@ -106,7 +106,7 @@ export async function generateMetadata({
     const url = `${baseUrl}/${pathEntity}/${pathRepo}`;
     // Composed dark card. ?v= busts X/Telegram when only a dependency file changed
     // (Next’s content-hash on this route may not move).
-    const cardUrl = `${url}/opengraph-image?v=about4`;
+    const cardUrl = `${baseUrl}/og/repo/${pathEntity}/${pathRepo}`;
 
     let ownerDisplayName = ownerName;
     if (ownerPubkey) {
@@ -235,7 +235,9 @@ export async function generateMetadata({
     const url = `${baseUrl}/${encodeURIComponent(
       resolvedParams.entity
     )}/${encodeURIComponent(decodedRepo)}`;
-    const cardUrl = `${url}/opengraph-image?v=about4`;
+    const cardUrl = `${baseUrl}/og/repo/${encodeURIComponent(
+      resolvedParams.entity
+    )}/${encodeURIComponent(decodedRepo)}`;
 
     return {
       title,
