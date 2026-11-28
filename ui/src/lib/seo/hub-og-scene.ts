@@ -86,15 +86,15 @@ function shell(glow: string, body: string, fonts: string): string {
 
 function homeScene(fonts: string): string {
   const nodes = [
-    [770, 300, 7, "#2db4aa"],
-    [667, 458, 5, "#a855f7"],
+    [770, 300, 7, "#f7931a"],
+    [667, 458, 5, "#ffb347"],
     [179, 449, 6, "#ffffff"],
-    [91, 287, 4, "#2db4aa"],
-    [208, 133, 5, "#a855f7"],
-    [671, 145, 8, "#2db4aa"],
+    [91, 287, 4, "#f7931a"],
+    [208, 133, 5, "#ffb347"],
+    [671, 145, 8, "#f7931a"],
     [460, 78, 4, "#ffffff"],
-    [980, 250, 5, "#a855f7"],
-    [1040, 390, 6, "#2db4aa"],
+    [980, 250, 5, "#ffb347"],
+    [1040, 390, 6, "#f7931a"],
     [300, 520, 4, "#ffffff"],
   ];
   const dots = nodes
@@ -107,14 +107,14 @@ function homeScene(fonts: string): string {
     )
     .join("");
   return shell(
-    "#2a2158",
+    "#3a2410",
     `
     <ellipse cx="430" cy="305" rx="150" ry="98" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.25"/>
-    <ellipse cx="430" cy="305" rx="248" ry="166" fill="none" stroke="#2db4aa" stroke-opacity="0.55" stroke-width="1.75"/>
-    <ellipse cx="430" cy="305" rx="345" ry="228" fill="none" stroke="#a855f7" stroke-opacity="0.4" stroke-width="1.4" stroke-dasharray="2 12"/>
-    <path d="M250 120 A345 228 0 0 1 760 160" fill="none" stroke="#2db4aa" stroke-width="3.5" stroke-linecap="round" opacity="0.95"/>
-    <circle cx="760" cy="160" r="6" fill="#eafffb"/>
-    <path d="M120 400 A248 166 0 0 0 430 471" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="430" cy="305" rx="248" ry="166" fill="none" stroke="#f7931a" stroke-opacity="0.7" stroke-width="1.75"/>
+    <ellipse cx="430" cy="305" rx="345" ry="228" fill="none" stroke="#ffb347" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="2 12"/>
+    <path d="M250 120 A345 228 0 0 1 760 160" fill="none" stroke="#f7931a" stroke-width="3.5" stroke-linecap="round" opacity="0.95"/>
+    <circle cx="760" cy="160" r="6" fill="#fff4e5"/>
+    <path d="M120 400 A248 166 0 0 0 430 471" fill="none" stroke="#ffb347" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
     ${dots}
     `,
     fonts

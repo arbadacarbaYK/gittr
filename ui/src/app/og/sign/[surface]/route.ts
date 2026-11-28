@@ -10,7 +10,7 @@ export async function GET(
   context: { params: Promise<{ surface: string }> }
 ) {
   const { surface } = await context.params;
-  const card = hubOgCard(surface);
+  const card = hubOgCard(surface === "home2" ? "home" : surface);
   if (!card) {
     return new Response("Not found", { status: 404 });
   }

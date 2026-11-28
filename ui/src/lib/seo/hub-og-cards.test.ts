@@ -14,7 +14,7 @@ describe("hub share cards", () => {
     const home = `${HUB_OG.home.title} ${HUB_OG.home.line}`.toLowerCase();
     expect(home).toContain("nostr");
     expect(home).not.toMatch(/\bhost/);
-    expect(hubOgImagePath("home")).toBe("/og/sign/home");
+    expect(hubOgImagePath("home")).toBe("/og/sign/home2");
   });
 
   it("gives each shared page its own title and picture path", () => {
@@ -38,7 +38,7 @@ describe("hub share cards", () => {
   it("treats the fresh card paths as our own 1200×630 images", () => {
     expect(
       isOurGeneratedSocialCard(
-        "https://gittr.space/og/sign/home",
+        "https://gittr.space/og/sign/home2",
         "https://gittr.space"
       )
     ).toBe(true);
