@@ -9,7 +9,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/help",
   title: "Help — Nostr git hosting",
   description: HELP_DESCRIPTION,
-  imagePath: "/og/card/help",
+  imagePath: "/og/scene/help",
   imageAlt: "gittr Help — Nostr git hosting",
 });
 

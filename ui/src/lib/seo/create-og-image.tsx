@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
-import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 
 import { type HubOgCard, hubOgCardForTagline } from "./hub-og-cards";
+import { renderHubScenePng } from "./hub-og-scene";
 
 export const OG_SIZE = {
   width: 1200,
@@ -72,13 +72,6 @@ export function OgWrappedLine({
       ))}
     </div>
   );
-}
-
-function titleSize(title: string): number {
-  if (title.length > 32) return 52;
-  if (title.length > 22) return 64;
-  if (title.length > 14) return 76;
-  return 88;
 }
 
 /**
@@ -176,80 +169,18 @@ export function OgCardFrame({
   );
 }
 
-/** Hub card: the page name is the subject. The ostrich signs it. */
-export async function createHubOgImage(
-  card: HubOgCard
-): Promise<ImageResponse> {
-  const [hero, brand] = await Promise.all([
-    loadGittrMarkDataUrl(400),
-    loadGittrMarkDataUrl(64),
-  ]);
-  const size = titleSize(card.title);
-  const textWidth = 760;
-
-  return new ImageResponse(
-    (
-      <OgCardFrame brand={brand} footerMark={card.mark}>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            flex: 1,
-            width: "100%",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 36,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              flex: 1,
-              maxWidth: textWidth,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                fontSize: size,
-                fontWeight: 700,
-                letterSpacing: -2,
-                lineHeight: 1.02,
-                color: "rgb(245, 247, 250)",
-              }}
-            >
-              {card.title}
-            </div>
-            <OgWrappedLine
-              text={card.line}
-              width={textWidth}
-              fontSize={32}
-              color="rgb(198, 206, 218)"
-              marginTop={22}
-              maxHeight={140}
-            />
-          </div>
-          {hero ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={hero}
-              width={200}
-              height={200}
-              alt=""
-              style={{ flexShrink: 0 }}
-            />
-          ) : null}
-        </div>
-      </OgCardFrame>
-    ),
-    { ...OG_SIZE }
-  );
+/** Hub pages get a drawn scene. Repo and profile cards stay data-led. */
+export async function createHubOgImage(card: HubOgCard): Promise<Response> {
+  const png = await renderHubScenePng(card.id === "custom" ? "home" : card.id);
+  return new Response(new Uint8Array(png), {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
 }
 
-/** @deprecated Pass a {@link HubOgCard}. Taglines still map onto the hub cards. */
-export async function createGittrOgImage(
-  tagline: string
-): Promise<ImageResponse> {
+/** @deprecated Pass a {@link HubOgCard}. Taglines still map onto the hub scenes. */
+export async function createGittrOgImage(tagline: string): Promise<Response> {
   return createHubOgImage(hubOgCardForTagline(tagline));
 }

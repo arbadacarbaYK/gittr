@@ -96,7 +96,7 @@ const BY_TAGLINE: Record<string, HubOgCard> = {
  */
 export function hubOgImagePath(id: HubOgId | HubOgCard["id"]): string {
   const card = BY_ID[id] ?? HUB_OG[id as HubOgId];
-  return `/og/card/${card.id}`;
+  return `/og/scene/${card.id}`;
 }
 
 export function hubOgCard(surface: string): HubOgCard | null {

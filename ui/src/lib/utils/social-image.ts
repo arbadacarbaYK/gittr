@@ -19,6 +19,7 @@ export function isOurGeneratedSocialCard(
     if (
       path === "/og/home-card" ||
       path.startsWith("/og/card/") ||
+      path.startsWith("/og/scene/") ||
       path.startsWith("/og/profile/")
     ) {
       return true;
