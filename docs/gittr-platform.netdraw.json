@@ -91,7 +91,7 @@
       "dns": "HTTP + Nostr",
       "ip": "agents, not SSH",
       "accent": "#22d3ee",
-      "notes": "MCP server for AI hosts: push to the bridge, issues/PRs, stars, bounties. Same gittr + gitnostr surface as humans, without Amber or SSH."
+      "notes": "MCP server for AI hosts: push to the bridge, issues/PRs, stars, bounties. Same gittr surface as humans, without Amber or SSH."
     },
     {
       "id": "ui",
@@ -114,7 +114,7 @@
       "dns": "git.gittr.space",
       "ip": "SSH / HTTPS git",
       "accent": "#22d3ee",
-      "notes": "Real git over SSH/HTTPS. Watches relays, stores bare repos, kind 52 SSH keys. Optional push_cost_sats paywall. Code: ui/gitnostr/ (MIT)."
+      "notes": "Real git over SSH/HTTPS. Watches relays, stores bare repos, kind 52 SSH keys. Optional push_cost_sats paywall. Public repo: gittr-git-bridge (MIT)."
     },
     {
       "id": "pages",
@@ -192,8 +192,8 @@
       "x": 180,
       "y": 1130,
       "label": "ngit CLI",
-      "owner": "Dan Conway",
-      "notes": "ngit init, pr/ branches, nostr:// remotes. Different codebase from gitnostr. Pairs with gitworkshop, not with gittr."
+      "owner": "other stack",
+      "notes": "ngit init, pr/ branches, nostr:// remotes. Different program. Pairs with gitworkshop, not with gittr."
     },
     {
       "id": "gitworkshop",
@@ -220,7 +220,7 @@
       "y": 1130,
       "label": "nak git",
       "owner": "fiatjaf",
-      "notes": "General Nostr CLI. nak git clone/init/sync/fetch/pull/push on NIP-34 / GRASP repos. Not a web forge; not gitnostr or ngit. gitstr is the deprecated predecessor."
+      "notes": "General Nostr CLI. nak git clone/init/sync/fetch/pull/push on NIP-34 / GRASP repos. Not a web forge and not this git server. gitstr is the deprecated predecessor."
     },
     {
       "id": "forges",
@@ -453,7 +453,7 @@
         "focus": true
       },
       {
-        "note": "Around it, the hostnames. gittr-mcp for agents. The gitnostr bridge at git.gittr.space for real git. Pages, Blossom blobs, the Pyramid relay, and Lightning for zaps and bounties.",
+        "note": "Around it, the hostnames. gittr-mcp for agents. gittr-git-bridge at git.gittr.space for real git. Pages, Blossom blobs, the Pyramid relay, and Lightning for zaps and bounties.",
         "show": ["mcp", "bridge", "pages", "blossom", "lightning", "relay"],
         "highlight": ["mcp", "bridge", "pages", "blossom", "lightning", "relay"],
         "focus": true

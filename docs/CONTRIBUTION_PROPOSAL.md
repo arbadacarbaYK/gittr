@@ -71,7 +71,7 @@ Both sources feed into the same processing loop, ensuring consistent handling re
 
 ### 4. Watch-All Mode 👀 **LOW PRIORITY** (Already in some implementations)
 
-**Problem**: Original gitnostr required listing specific `gitRepoOwners` in config. For public GRASP servers, you want to mirror ALL repositories.
+**Problem**: The first version required listing specific `gitRepoOwners` in config. For public GRASP servers, you want to mirror ALL repositories.
 
 **Solution**: When `gitRepoOwners` array is empty, bridge processes ALL repository events it sees, not just from specific pubkeys.
 

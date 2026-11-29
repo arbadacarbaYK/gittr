@@ -3,7 +3,7 @@
 Watches Nostr for repo + SSH key events; maintains bare repos and `authorized_keys`. Required for `git clone` / `git push` / `git pull` against your host.
 
 **Full stack install:** [SETUP_INSTRUCTIONS.md](SETUP_INSTRUCTIONS.md) (UI + nginx + bridge).  
-**Source:** [`ui/gitnostr/`](../../ui/gitnostr/) in this repo, or clone [arbadacarbaYK/gittr-git-bridge](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) — the same gitnostr project gittr runs in production.
+**Source:** [`ui/gitnostr/`](../../ui/gitnostr/) in this repo, or clone [arbadacarbaYK/gittr-git-bridge](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) — the same bridge gittr runs in production.
 
 ## Security
 
@@ -80,7 +80,7 @@ Bridge serves an optional HTTP listener (default **:8080**) for **`POST /api/eve
 
 ### Browser clients (gitworkshop)
 
-Newest gitworkshop lives on Nostr (`ngit clone nostr://danconwaydev.com/relay.ngit.dev/gitworkshop`). It uses vendored **git-natural-api** (not npm isomorphic-git) over smart HTTP, with optional fallback through `https://cors.isomorphic-git.org`.
+[gitworkshop](https://gitworkshop.dev) uses vendored **git-natural-api** (not npm isomorphic-git) over smart HTTP, with optional fallback through `https://cors.isomorphic-git.org`.
 
 CLI `git ls-remote` working is **not** enough. Browser clients also need:
 

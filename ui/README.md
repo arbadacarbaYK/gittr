@@ -154,7 +154,7 @@ GITHUB_CLIENT_SECRET=your_github_client_secret_here
 ### 2. Root `.env` (Optional - for backend/Go services)
 
 **Location**: `/.env` (project root)  
-**Purpose**: Configuration for Go backend services (gitnostr bridge)  
+**Purpose**: Configuration for the git server (`gittr-git-bridge`)  
 **Status**: Git-ignored (never committed)  
 **When needed**: Only if running the Go git-nostr-bridge service
 

@@ -1,4 +1,4 @@
-# gitnostr infrastructure (what runs today)
+# gittr-git-bridge infrastructure (what runs today)
 
 Nostr holds **discovery and policy** (repos, permissions, SSH keys). Your server holds **bare git** and enforces access. There is **no `git-nostr-hook`** in this codebase—`git push` / `pull` go through **`git-nostr-ssh`** and normal `git`.
 

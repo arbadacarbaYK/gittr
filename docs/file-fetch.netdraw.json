@@ -155,7 +155,7 @@
       "x": 1120,
       "y": 680,
       "label": "Other GRASP",
-      "dns": "ngit · shakespeare · gitnostr.com",
+      "dns": "other public git hosts",
       "ip": "published clone[]",
       "accent": "#a78bfa",
       "notes": "Foreign GRASP HTTPS. Race: bridge files → GET /api/git/repo-files?sourceUrl= that clone → optional POST /api/nostr/repo/clone. First non-empty tree wins. gittr will not permanently mirror someone else's GRASP host onto git.gittr.space."
@@ -197,10 +197,10 @@
       "x": 990,
       "y": 940,
       "label": "gittr-git-bridge (public repo)",
-      "dns": "ui/gitnostr/ + public repo",
+      "dns": "public git server",
       "ip": "disk + SSH",
       "accent": "#22d3ee",
-      "notes": "Public standalone of the bridge. Same Go as gittr's ui/gitnostr/. Stores the bare repos the APIs read. file-fetch-flow.md is the bridge half of this picture."
+      "notes": "Public git server. Stores the bare repos the APIs read. file-fetch-flow.md is the bridge half of this picture."
     },
     {
       "id": "helper",
@@ -389,7 +389,7 @@
         "focus": true
       },
       {
-        "note": "Same race includes the gitnostr bridge (bare repo on git.gittr.space) and other GRASP clones (ngit, shakespeare, …). First non-empty tree wins. README and click-to-open follow that winner.",
+        "note": "Same race includes gittr-git-bridge (bare repo on git.gittr.space) and the other public git hosts. First non-empty tree wins. README and click-to-open follow that winner.",
         "show": ["bridge", "grasp", "e_ui_bridge", "e_ui_grasp", "e_cli_bridge"],
         "highlight": ["ui", "bridge", "grasp"],
         "focus": true
@@ -407,7 +407,7 @@
         "focus": true
       },
       {
-        "note": "The code lives in four repos. gittr runs the full race. gitnostr is the disk. gittr-mcp is the agent shortcut. helper-tools is the parseGitSource snippet for other clients — not a host. Click any box for the one-line job.",
+        "note": "The code lives in four repos. gittr runs the full race. gittr-git-bridge is the disk. gittr-mcp is the agent shortcut. helper-tools is the parseGitSource snippet for other clients — not a host. Click any box for the one-line job.",
         "show": ["z_code", "gittrcode", "mcp", "gitnostr", "helper", "e_code_ui", "e_gn_bridge", "e_helper_ui"],
         "highlight": ["gittrcode", "mcp", "gitnostr", "helper"],
         "focus": true

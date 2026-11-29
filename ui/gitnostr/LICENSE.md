@@ -1,5 +1,5 @@
 
-The gitnostr project is licensed under the MIT License but uses components under other licenses listed below
+The gittr-git-bridge project is licensed under the MIT License but uses components under other licenses listed below
 
 MIT License
 

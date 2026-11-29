@@ -1,6 +1,6 @@
 # SSH & Git Access Guide
 
-SSH for gittr.space uses **[gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main)** (`git-nostr-bridge` + `git-nostr-ssh` on **`git.gittr.space`**). You do **not** install the bridge locally to contribute—connect with normal `git` like GitHub. Self-hosters: [bridge SSH guide](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&branch=main) (same text in monorepo `ui/gitnostr/SSH_GIT_GUIDE.md`).
+SSH for gittr.space uses **[gittr-git-bridge](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main)** (`git-nostr-bridge` + `git-nostr-ssh` on **`git.gittr.space`**). You do **not** install the bridge locally to contribute—connect with normal `git` like GitHub. Self-hosters: [bridge SSH guide](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&branch=main).
 
 **SSH is bridge-native**, not “only via the website.” Keys are **Nostr kind 52** events; the bridge updates `authorized_keys`. **`nostr://`** remotes work too when the repo is mirrored here ([git-remote-nostr](https://github.com/DanConwayDev/ngit-cli)).
 
@@ -36,11 +36,11 @@ The bridge subscribes to kind **52** for repository **owners** and permission ta
 
 Pick **one** way to publish your public key (all publish kind **52** for the same bridge):
 
-1. **`gn`** (no UI): `git-nostr-cli` → `./bin/gn ssh-key add ~/.ssh/id_ed25519.pub` — see [gitnostr SSH guide](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&branch=main)
+1. **`gn`** (no UI): `git-nostr-cli` → `./bin/gn ssh-key add ~/.ssh/id_ed25519.pub` — see [bridge SSH guide](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&branch=main)
 2. **Any Nostr client** that can sign kind 52
 3. **gittr.space (optional):** **Settings → SSH Keys** → **Add Key** (paste form opens under the button) → paste `~/.ssh/id_*.pub` → **Add SSH Key**. The page **signs kind 52** with whatever you logged in with: **NIP-07** browser extension, **NIP-46 remote signer** (Amber, bunker, …), or nsec — approve the prompt. Then it publishes to relays and POSTs the event to the bridge so you do not wait. The list loads kind **52** from your relays (not only this browser’s cache). If GitHub is connected, public keys from `api.github.com/users/<you>/keys` are offered as fill-in suggestions. Browser “generate” is disabled (WebCrypto is not OpenSSH format); use `ssh-keygen` locally.
 
-**Kind 52 + git relays:** Many git-oriented relays (e.g. `relay.ngit.dev`, `gitnostr.com`) **reject** bare kind-52 events (“must reference an accepted repository”). Clone auth still works because Settings **POSTs the event to the bridge**. The Settings list also always queries general relays (`relay.damus.io`, `nos.lol`) so keys do not look “missing” when only git relays are configured.
+**Kind 52 + git relays:** Many git-only relays **reject** bare kind-52 events (“must reference an accepted repository”). Clone auth still works because Settings **POSTs the event to the bridge**. The Settings list also always queries general relays (`relay.damus.io`, `nos.lol`) so keys do not look “missing” when only git relays are configured.
 
 **Note:** `git.gittr.space` is the **git host** (SSH/HTTPS). It is not a Nostr relay — `wss://git.gittr.space` returning 404 is expected.
 

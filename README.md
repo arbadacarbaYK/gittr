@@ -64,7 +64,7 @@ If the host in **Source** is gone, follow [Help](https://gittr.space/help#when-s
 | Piece | Where | Job |
 | --- | --- | --- |
 | **gittr** (this repo) | [gittr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr?branch=main) · `gittr.space` | The website |
-| **gittr-git-bridge** | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) · `git.gittr.space` | Git over SSH and HTTPS |
+| **gittr-git-bridge** | [gittr-git-bridge](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) · `git.gittr.space` | Git over SSH and HTTPS |
 | **Pages** | [nsite-gateway](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/nsite-gateway) · `pages.gittr.space` | Static sites |
 | **Blossom** | [gittr-blossom](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-blossom?branch=master) · `blossom.gittr.space` | Files for Pages and app listings |
 | **Relay** | [pyramid](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/pyramid) · `relay.gittr.space` | Forge relay |
@@ -81,7 +81,7 @@ gittr runs **gittr-git-bridge**. **ngit** is a different program. They read the 
 | Layer | Project | Role |
 | --- | --- | --- |
 | Protocol | [NIP-34](https://github.com/nostr-protocol/nips/blob/master/34.md) + [GRASP](https://ngit.dev/grasp/) | Signed repo, issue, and pull-request events |
-| Git server | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) | The git server in this repo. [Self-host it](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
+| Git server | [gittr-git-bridge](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) | Bare repos on disk. [Self-host it](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
 | Website | [gittr](https://gittr.space) | This repo |
 | Website | [gitworkshop](https://gitworkshop.dev) | Pairs with ngit |
 | Command line | [ngit](https://ngit.dev) | `nostr://` remotes |
@@ -116,7 +116,7 @@ Names that look related and are not this project ([awesome-nostr](https://github
 | --- | --- |
 | Website | Next.js 16, React 19, TypeScript, Tailwind |
 | Nostr | `nostr-relaypool`, `nostr-tools` |
-| Git server | [ui/gitnostr/](ui/gitnostr/) (`git-nostr-bridge`, SSH, `gn`) |
+| Git server | [git server in this repo](ui/gitnostr/) (`git-nostr-bridge`, SSH, `gn`) |
 | Page and app files | Blossom. Git objects stay on the git servers |
 | Payments | Lightning zaps, LNbits, NWC, LNURL |
 
@@ -140,7 +140,7 @@ Still rough: branch and tag UI, pull-request conflicts, a commit graph, CI.
 
 ## License
 
-This website is **AGPL-3.0** ([ui/LICENSE](ui/LICENSE)). The git server in [ui/gitnostr/](ui/gitnostr/) is **MIT** ([LICENSE.md](ui/gitnostr/LICENSE.md)). [NostrGit](https://github.com/NostrGit/NostrGit) was an older website template, not that server.
+This website is **AGPL-3.0** ([ui/LICENSE](ui/LICENSE)). The git server in [this repo](ui/gitnostr/) is **MIT** ([LICENSE.md](ui/gitnostr/LICENSE.md)). [NostrGit](https://github.com/NostrGit/NostrGit) was an older website template, not that server.
 
 ## Support
 
