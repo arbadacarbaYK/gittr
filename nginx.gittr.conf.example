@@ -36,6 +36,8 @@ server {
         if ($request_uri ~* "docs(%2F|/).+docs(%2F|/).+docs") { return 404; }
         if ($request_uri ~* "contributions(%2F|/).+contributions(%2F|/).+contributions") { return 404; }
         if ($request_uri ~* "packaging(%2F|/).+packaging(%2F|/).+packaging") { return 404; }
+        if ($gittr_sibling_nest) { return 404; }
+        if ($gittr_deny_scanner) { return 403; }
         # Meta AI volume cap — empty key skips everyone else (see gittr-bot-limits.conf).
         limit_req_status 429;
         limit_req zone=meta_ai burst=16 nodelay;
@@ -69,6 +71,8 @@ server {
         if ($request_uri ~* "docs(%2F|/).+docs(%2F|/).+docs") { return 404; }
         if ($request_uri ~* "contributions(%2F|/).+contributions(%2F|/).+contributions") { return 404; }
         if ($request_uri ~* "packaging(%2F|/).+packaging(%2F|/).+packaging") { return 404; }
+        if ($gittr_sibling_nest) { return 404; }
+        if ($gittr_deny_scanner) { return 403; }
         limit_req_status 429;
         limit_req zone=meta_ai burst=16 nodelay;
         proxy_pass http://localhost:3000;

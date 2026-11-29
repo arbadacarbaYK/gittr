@@ -65,6 +65,16 @@ export function folderReadmeFallbackPath(
 }
 
 /**
+ * The eager GitHub README fetch always loads the repo-root README.
+ * That body may fill the folder preview only while the viewer is at the root.
+ * Inside ?path=, the same markdown's relative links (`kilombino-foo`) resolve
+ * under the open folder and a crawler walks every permutation.
+ */
+export function rootReadmeFillsOpenFolder(currentPath: string): boolean {
+  return currentPath.replace(/\/+$/, "").trim().length === 0;
+}
+
+/**
  * Fetch README before the tree exists when a clone already won.
  * After a listing is present, only use a path that listing actually contains.
  */

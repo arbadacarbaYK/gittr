@@ -5,6 +5,7 @@ import {
   firstSuccessfulSourceKey,
   folderReadmeFallbackPath,
   folderReadmeLoadPath,
+  rootReadmeFillsOpenFolder,
   githubHydrateShouldRetry,
   repoPageChromeSignature,
   storedGithubSourceUnchanged,
@@ -70,6 +71,14 @@ describe("folderReadmeFallbackPath", () => {
   it("defaults to README.md at the current folder", () => {
     expect(folderReadmeFallbackPath("", "")).toBe("README.md");
     expect(folderReadmeFallbackPath("", "src/lib")).toBe("src/lib/README.md");
+  });
+});
+
+describe("rootReadmeFillsOpenFolder", () => {
+  it("allows the root README only at the repo root", () => {
+    expect(rootReadmeFillsOpenFolder("")).toBe(true);
+    expect(rootReadmeFillsOpenFolder("/")).toBe(true);
+    expect(rootReadmeFillsOpenFolder("kilombino-mempool")).toBe(false);
   });
 });
 

@@ -197,6 +197,7 @@ import {
   cloneSourceUrlIsUsable,
   firstSuccessfulSourceKey,
   folderReadmeLoadPath,
+  rootReadmeFillsOpenFolder,
 } from "@/lib/repos/repo-page-chrome";
 import { sanitizeRepoNavPath } from "@/lib/repos/repo-path-sanity";
 import { resolveLiveRepoAnnouncement } from "@/lib/repos/resolve-live-repo-announcement";
@@ -877,6 +878,10 @@ export function RepoCodePage() {
   const [repoData, setRepoData] = useState<StoredRepo | null>(null);
   const [nostrEventId, setNostrEventId] = useState<string | null>(null);
   const [currentPath, setCurrentPath] = useState<string>("");
+  // URL hydration sets currentPath after the root-README fetch has already started.
+  // Read this at completion so that body is not painted inside a folder.
+  const currentPathRef = useRef(currentPath);
+  currentPathRef.current = currentPath;
   /** Per-folder listings for shallow/huge trees (path → children). */
   const [folderListings, setFolderListings] = useState<
     Record<string, Array<{ type: string; path: string; size?: number }>>
@@ -5817,7 +5822,11 @@ export function RepoCodePage() {
         const md = String(data.content);
         upstreamContentLoadedKeyRef.current = contentKey;
         startTransition(() => {
-          setCurrentFolderReadme(md);
+          // Root README relative links must not be rebased onto ?path=.
+          // That turned umbrel-store app folders into an infinite nest.
+          if (rootReadmeFillsOpenFolder(currentPathRef.current)) {
+            setCurrentFolderReadme(md);
+          }
           setLoadingFolderReadme(false);
           setRepoData((prev) => {
             if (!prev) return prev;
