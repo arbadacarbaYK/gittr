@@ -67,8 +67,6 @@ They speak the same **[NIP-34](https://github.com/nostr-protocol/nips/blob/maste
 - **[ngit](https://ngit.dev)** is a **CLI** plus **`git-remote-nostr`**. You clone `nostr://…`; the actual git bytes live on **[GRASP](https://ngit.dev/grasp/)** hosts (HTTPS git and a relay on the same hostname). The matching website is [gitworkshop](https://gitworkshop.dev).
 - Running a GRASP host yourself means **ngit-grasp** (Rust), not this Go bridge. Same *kind* of job (store git, speak Nostr), different protocol and **no SSH**.
 
-**Name trap:** [gitnostr.com](https://gitnostr.com) is a public **GRASP** host on the ngit stack. It is **not** this repository.
-
 | | **gitnostr** (this bridge) | **ngit** + `git-remote-nostr` |
 | --- | --- | --- |
 | What it is | Git **server** you run (`git-nostr-bridge`, `git-nostr-ssh`, `gn`) | Git **client** on your laptop |
