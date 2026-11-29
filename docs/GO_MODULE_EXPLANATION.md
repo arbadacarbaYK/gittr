@@ -55,7 +55,7 @@ Deployment is whatever process you use to put this repo onto your server (rsync,
 
 Do not drop these back when running `go mod tidy` unless you have replaced the parent (`go-nostr` / sqlite stack) with versions that already require the patched range.
 
-These pins live in **two git trees that are not auto-synced**: this monorepo (`ui/gitnostr/`) and the standalone [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?branch=main) repo. Production builds from the gittr copy. Opening gitnostr’s Dependencies tab scans **that** repo’s `go.mod`, so the same bump has to be committed there too or the old advisories stay.
+These pins live in **two git trees that are not auto-synced**: this monorepo (`ui/gitnostr/`) and the standalone [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) repo. Production builds from the gittr copy. Opening gitnostr’s Dependencies tab scans **that** repo’s `go.mod`, so the same bump has to be committed there too or the old advisories stay.
 
 ### Summary
 

@@ -45,8 +45,8 @@ Save the file and ensure it is readable by the bridge user only (`chmod 600` is 
 ## 4. Build + run
 
 ```bash
-git clone git@git.gittr.space:arbadacarbaYK/gitnostr.git
-cd gitnostr
+git clone git@git.gittr.space:arbadacarbaYK/gittr-git-bridge.git
+cd gittr-git-bridge
 make git-nostr-bridge git-nostr-ssh
 
 BRIDGE_HTTP_PORT=8080 ./bin/git-nostr-bridge

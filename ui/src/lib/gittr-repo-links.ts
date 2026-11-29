@@ -36,7 +36,7 @@ export function gittrRepoFilePath(
 }
 
 export const GITTR_REPO_GITTR = gittrRepoBrowse("gittr");
-export const GITTR_REPO_GITNOSTR = gittrRepoBrowse("gitnostr");
+export const GITTR_REPO_GITNOSTR = gittrRepoBrowse("gittr-git-bridge");
 export const GITTR_REPO_HELPER_TOOLS = gittrRepoBrowse("gittr-helper-tools");
 export const GITTR_REPO_NSITE_GATEWAY = gittrRepoBrowse("nsite-gateway");
 export const GITTR_REPO_PYRAMID = gittrRepoBrowse("pyramid");
@@ -63,7 +63,7 @@ export const ZAPSTORE_PUBLISH_DOCS = "https://zapstore.dev/docs/publish";
 export const GITTR_DOC_README = gittrRepoFile("gittr", "README.md");
 export const GITTR_DOC_README_PATH = gittrRepoFilePath("gittr", "README.md");
 export const GITTR_DOC_GITNOSTR_ARCHITECTURE = gittrRepoFile(
-  "gitnostr",
+  "gittr-git-bridge",
   "docs/ARCHITECTURE.md"
 );
 export const GITTR_DOC_FILE_FETCHING = gittrRepoFile(
@@ -75,7 +75,7 @@ export const GITTR_DOC_SSH_GIT = gittrRepoFile(
   "docs/SSH_GIT_GUIDE.md"
 );
 export const GITTR_DOC_GITNOSTR_SSH = gittrRepoFile(
-  "gitnostr",
+  "gittr-git-bridge",
   "SSH_GIT_GUIDE.md"
 );
 
@@ -86,7 +86,7 @@ export const GITTR_DOC_GITNOSTR_SSH = gittrRepoFile(
 export const GITTR_PAGES_CANONICAL_D_TAGS: Readonly<Record<string, string>> = {
   gittr: "gittr-docu",
   "gittr-helper-tools": "gittr-snips",
-  gitnostr: "gitnostr",
+  "gittr-git-bridge": "gittr-bridge",
   "gittr-mcp": "gittr-mcp",
   pyramid: "pyramid",
   "nsite-gateway": "nsite-gateway",
@@ -98,6 +98,7 @@ export const GITTR_PAGES_ALIAS_D_TAGS: Readonly<
 > = {
   gittr: ["gittr"],
   "gittr-helper-tools": ["gittr-helper", "helper-tools"],
+  "gittr-git-bridge": ["gitnostr"],
 };
 
 /** Invert canonical + alias Pages names → repo slug (platform map only). */
@@ -126,7 +127,7 @@ export const GITTR_PAGES_HUB_URL = gittrOwnerPagesNamedUrl("gittr-docu");
 /** Client cookbook (gittr-helper-tools repo). */
 export const GITTR_PAGES_SNIPS_URL = gittrOwnerPagesNamedUrl("gittr-snips");
 
-export const GITTR_PAGES_GITNOSTR_URL = gittrOwnerPagesNamedUrl("gitnostr");
+export const GITTR_PAGES_GITNOSTR_URL = gittrOwnerPagesNamedUrl("gittr-bridge");
 export const GITTR_PAGES_MCP_URL = gittrOwnerPagesNamedUrl("gittr-mcp");
 export const GITTR_PAGES_NSITE_URL = gittrOwnerPagesNamedUrl("nsite-gateway");
 export const GITTR_PAGES_PYRAMID_URL = gittrOwnerPagesNamedUrl("pyramid");

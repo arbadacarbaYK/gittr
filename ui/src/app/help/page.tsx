@@ -1371,7 +1371,7 @@ export default function HelpPage() {
                   rel="noopener noreferrer"
                   className="text-purple-400 hover:text-purple-300 underline"
                 >
-                  gitnostr bridge
+                  gittr-git-bridge
                 </a>
                 ), not inside Nostr events.{" "}
                 <a
@@ -2519,7 +2519,7 @@ export default function HelpPage() {
                 rel="noopener noreferrer"
                 className="text-purple-400 hover:text-purple-300 underline text-sm block"
               >
-                📖 gitnostr bridge SSH guide →
+                📖 gittr-git-bridge SSH guide →
               </a>
               <a
                 href={GITTR_DOC_GITNOSTR_ARCHITECTURE}
@@ -2527,7 +2527,7 @@ export default function HelpPage() {
                 rel="noopener noreferrer"
                 className="text-purple-400 hover:text-purple-300 underline text-sm block"
               >
-                📖 gitnostr infrastructure (no git hook — SSH + relays) →
+                📖 gittr-git-bridge infrastructure (no git hook — SSH + relays) →
               </a>
             </div>
           </div>
@@ -4206,7 +4206,7 @@ export default function HelpPage() {
                   rel="noopener noreferrer"
                   className="text-purple-400 hover:text-purple-300"
                 >
-                  gitnostr
+                  gittr-git-bridge
                 </a>{" "}
                 and{" "}
                 <a

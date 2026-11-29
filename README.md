@@ -64,7 +64,7 @@ If the host in **Source** is gone, follow [Help](https://gittr.space/help#when-s
 | Piece | Where | Job |
 | --- | --- | --- |
 | **gittr** (this repo) | [gittr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr?branch=main) · `gittr.space` | The website |
-| **gitnostr** | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?branch=main) · `git.gittr.space` | Git over SSH and HTTPS |
+| **gittr-git-bridge** | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) · `git.gittr.space` | Git over SSH and HTTPS |
 | **Pages** | [nsite-gateway](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/nsite-gateway) · `pages.gittr.space` | Static sites |
 | **Blossom** | [gittr-blossom](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-blossom?branch=master) · `blossom.gittr.space` | Files for Pages and app listings |
 | **Relay** | [pyramid](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/pyramid) · `relay.gittr.space` | Forge relay |
@@ -76,12 +76,12 @@ A repo address is a Nostr identity plus a name. A `Name/repo` link opens that sa
 
 ## Other Nostr git tools
 
-gittr runs **gitnostr**. **ngit** is a different program. They read the same events. Push on gittr.space is SSH or HTTPS, not the ngit command. [gitnostr vs ngit](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?branch=main).
+gittr runs **gittr-git-bridge**. **ngit** is a different program. They read the same events. Push on gittr.space is SSH or HTTPS, not the ngit command. [gittr-git-bridge vs ngit](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main).
 
 | Layer | Project | Role |
 | --- | --- | --- |
 | Protocol | [NIP-34](https://github.com/nostr-protocol/nips/blob/master/34.md) + [GRASP](https://ngit.dev/grasp/) | Signed repo, issue, and pull-request events |
-| Git server | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?branch=main) | The git server in this repo. [Self-host it](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
+| Git server | [gitnostr](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?branch=main) | The git server in this repo. [Self-host it](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
 | Website | [gittr](https://gittr.space) | This repo |
 | Website | [gitworkshop](https://gitworkshop.dev) | Pairs with ngit |
 | Command line | [ngit](https://ngit.dev) | `nostr://` remotes |
@@ -103,7 +103,7 @@ Names that look related and are not this project ([awesome-nostr](https://github
 | Way | On gittr.space | Note |
 | --- | --- | --- |
 | SSH or HTTPS | yes | `git@git.gittr.space:<npub>/repo.git` — [guide](docs/SSH_GIT_GUIDE.md) |
-| Your own gitnostr | yes | [Bridge setup](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
+| Your own gittr-git-bridge | yes | [Bridge setup](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
 | `gn` | yes | From a terminal. The git server watches relays |
 | `nostr://` | if you install it | Needs [git-remote-nostr](https://github.com/DanConwayDev/ngit-cli) on your machine |
 | Iris `htree://` | shown | Opening it needs `git-remote-htree` |

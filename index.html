@@ -81,7 +81,7 @@
           <figure class="polaroid">
             <img
               src="./docs/gittr-platform.png"
-              alt="gittr platform map: browser, MCP, CLI, gitnostr bridge, Pages, Blossom, relay"
+              alt="gittr platform map: browser, MCP, CLI, gittr-git-bridge, Pages, Blossom, relay"
             />
             <figcaption>click a box below · that is the product</figcaption>
           </figure>
@@ -220,14 +220,14 @@
               <div class="job">Signed repo / issue / PR events. Clone URLs can list several git hosts.</div>
             </div>
             <div class="tile here">
-              <div class="name">Git server · gitnostr</div>
+              <div class="name">Git server · gittr-git-bridge</div>
               <div class="host">git.gittr.space</div>
               <div class="job">One git disk you can run yourself. Name it in Settings → Relays and the next push lists your host first.</div>
             </div>
             <div class="tile here">
               <div class="name">Web · gittr</div>
               <div class="host">gittr.space · YOU ARE HERE</div>
-              <div class="job">The forge UI: Code, issues, PRs, Pages, apps, notifications, projects, import, bounties. Built on gitnostr.</div>
+              <div class="job">The forge UI: Code, issues, PRs, Pages, apps, notifications, projects, import, bounties. Built on gittr-git-bridge.</div>
             </div>
             <div class="tile">
               <div class="name">CLI · ngit</div>
@@ -239,7 +239,7 @@
             <article class="col here">
               <h3>gittr ≠ ngit</h3>
               <ul>
-                <li>gittr ships and runs <strong>gitnostr</strong>.</li>
+                <li>gittr ships and runs <strong>gittr-git-bridge</strong>.</li>
                 <li>Day-to-day push/pull on gittr.space is <strong>SSH/HTTPS to the bridge</strong>, not the ngit binary.</li>
                 <li>They interoperate on the same kinds (30617, 30618, issues, PRs).</li>
               </ul>
@@ -263,7 +263,7 @@
             <article class="col here">
               <h3>gittr</h3>
               <ul>
-                <li>Hosted web forge. Built on <strong>gitnostr</strong>.</li>
+                <li>Hosted web forge. Built on <strong>gittr-git-bridge</strong>.</li>
                 <li>Issues, PRs, Pages, apps. Git over SSH/HTTPS to <code>git.gittr.space</code>.</li>
               </ul>
             </article>
@@ -289,7 +289,7 @@
               <h3>Exclusive to gittr</h3>
               <ul>
                 <li><strong>SSH keys</strong> — Settings → SSH Keys, then <code>git clone</code> / <code>git push</code> to <code>git.gittr.space</code> like any other git host.</li>
-                <li><strong>Import + gitnostr</strong> — GitHub / GitLab / Codeberg / Gitea, or a Nostr-only repo on <code>git.gittr.space</code>.</li>
+                <li><strong>Import + gittr-git-bridge</strong> — GitHub / GitLab / Codeberg / Gitea, or a Nostr-only repo on <code>git.gittr.space</code>.</li>
                 <li><strong>Pages + /apps</strong> — static sites and an app directory.</li>
                 <li><strong>Notifications</strong> — Nostr DMs and optional Telegram.</li>
                 <li><strong>CVE / dependency notices</strong> — private DMs, never a public issue. Spoiler Alert for early warnings.</li>
@@ -365,9 +365,9 @@
               </a>
               <a
                 class="tile"
-                href="https://3un05jr4dnwh6njreq6uhzgv67st83jxi5lnpsbf8y3dkdq1qkgitnostr.pages.gittr.space/"
+                href="https://3un05jr4dnwh6njreq6uhzgv67st83jxi5lnpsbf8y3dkdq1qkgittr-bridge.pages.gittr.space/"
               >
-                <div class="name">gitnostr Bridge</div>
+                <div class="name">gittr-git-bridge</div>
                 <div class="host">git.gittr.space</div>
                 <div class="job">Real git over SSH/HTTPS. Bare repos on disk. Kind 52 keys.</div>
               </a>
@@ -593,24 +593,24 @@
               </ul>
             </article>
             <article class="card" data-tags="run">
-              <h3>gitnostr (git disk)</h3>
+              <h3>gittr-git-bridge (git disk)</h3>
               <p>The bridge. Where <code>git clone</code> actually talks.</p>
               <ul>
                 <li>
                   <a
-                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?file=README.md&amp;branch=main"
+                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=README.md&amp;branch=main"
                     target="_blank" rel="noopener noreferrer">README</a
                   >
                 </li>
                 <li>
                   <a
-                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?file=docs%2FARCHITECTURE.md&amp;branch=main"
+                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=docs%2FARCHITECTURE.md&amp;branch=main"
                     target="_blank" rel="noopener noreferrer">Architecture</a
                   >
                 </li>
                 <li>
                   <a
-                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gitnostr?file=SSH_GIT_GUIDE.md&amp;branch=main"
+                    href="https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&amp;branch=main"
                     target="_blank" rel="noopener noreferrer">SSH guide</a
                   >
                 </li>

@@ -194,7 +194,7 @@ To keep event behavior consistent with other major NIP-34 clients (including ngi
 ### Kind 30617 clone URLs (`git.gittr.space`)
 
 - **Announce / other clients (NIP-34):** HTTPS `clone` tags use **`/<npub>/<repo>.git`** — same shape as ngit GRASP.
-- **On disk (gitnostr):** bare repos live under **`/<hex-pubkey>/`**. The bridge creates **`npub → hex` symlinks** so npub HTTPS works. Missing symlink → 404 (not “spec wants hex”).
+- **On disk (gittr-git-bridge):** bare repos live under **`/<hex-pubkey>/`**. The bridge creates **`npub → hex` symlinks** so npub HTTPS works. Missing symlink → 404 (not “spec wants hex”).
 - **SSH:** `git@git.gittr.space:<hex|/npub>/repo.git` (ssh helper resolves npub → hex).
 - UI “Copy Nostr backup” prefers GitHub/GitLab/Codeberg when present, else the announced HTTPS clone.
 

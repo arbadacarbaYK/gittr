@@ -36,8 +36,10 @@ describe("resolveRepoPagesDTag", () => {
       })
     ).toBe("gittr-snips");
     expect(
-      resolveRepoPagesDTag("gitnostr", { ownerPubkey: GITTR_OWNER_PUBKEY_HEX })
-    ).toBe("gitnostr");
+      resolveRepoPagesDTag("gittr-git-bridge", {
+        ownerPubkey: GITTR_OWNER_PUBKEY_HEX,
+      })
+    ).toBe("gittr-bridge");
     expect(
       resolveRepoPagesDTag("gittr-mcp", { ownerPubkey: GITTR_OWNER_PUBKEY_HEX })
     ).toBe("gittr-mcp");

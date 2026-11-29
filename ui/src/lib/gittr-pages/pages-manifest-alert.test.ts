@@ -6,7 +6,7 @@ import {
 } from "./pages-manifest-alert";
 
 const liveUrl =
-  "https://3un05jr4dnwh6njreq6uhzgv67st83jxi5lnpsbf8y3dkdq1qkgitnostr.pages.gittr.space/";
+  "https://3un05jr4dnwh6njreq6uhzgv67st83jxi5lnpsbf8y3dkdq1qkgittr-bridge.pages.gittr.space/";
 
 describe("formatPagesManifestSuccessAlert", () => {
   it("uses a green check when ingest already found the site", () => {

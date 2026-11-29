@@ -110,7 +110,7 @@
       "type": "server",
       "x": 1370,
       "y": 430,
-      "label": "gitnostr Bridge",
+      "label": "gittr-git-bridge",
       "dns": "git.gittr.space",
       "ip": "SSH / HTTPS git",
       "accent": "#22d3ee",
