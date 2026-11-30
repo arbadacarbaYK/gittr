@@ -96,8 +96,8 @@ const BY_TAGLINE: Record<string, HubOgCard> = {
  */
 export function hubOgImagePath(id: HubOgId | HubOgCard["id"]): string {
   const card = BY_ID[id] ?? HUB_OG[id as HubOgId];
-  if (card.id === "home") return "/og/sign/home2";
-  return `/og/sign/${card.id}`;
+  // "3" is a new path so Telegram fetches the bold tagline instead of the thin one.
+  return `/og/sign/${card.id}3`;
 }
 
 export function hubOgCard(surface: string): HubOgCard | null {

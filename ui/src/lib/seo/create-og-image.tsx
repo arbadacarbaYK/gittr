@@ -31,7 +31,7 @@ export async function loadGittrMarkDataUrl(
   }
 }
 
-/** Moon + drawn “gittr” + “announced to nostr”. Not a system font. */
+/** Moon + drawn “gittr” + bold “announced to nostr”. The tagline is heavier than the wordmark so it stays readable when a messenger shrinks the card. */
 export async function loadGittrSignatureDataUrl(
   width: number
 ): Promise<string | null> {

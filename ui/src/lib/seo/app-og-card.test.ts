@@ -17,8 +17,8 @@ describe("appOgImagePath", () => {
     expect(appOgImagePath("io.github.jooray.localhoststudio")).toBe(
       "/og/app/io.github.jooray.localhoststudio"
     );
-    expect(appOgImagePath("mine")).toBe("/og/sign/apps");
-    expect(appOgImagePath("")).toBe("/og/sign/apps");
+    expect(appOgImagePath("mine")).toBe("/og/sign/apps3");
+    expect(appOgImagePath("")).toBe("/og/sign/apps3");
   });
 });
 

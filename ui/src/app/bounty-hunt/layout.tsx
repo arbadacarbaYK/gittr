@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import {
   BOUNTY_HUNT_DESCRIPTION,
   buildPageSiteMetadata,
@@ -9,7 +10,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/bounty-hunt",
   title: "Bounty Hunt — Lightning on Nostr git",
   description: BOUNTY_HUNT_DESCRIPTION,
-  imagePath: "/og/sign/bounty",
+  imagePath: hubOgImagePath("bounty"),
   imageAlt: "gittr Bounty Hunt — Lightning bounties on Nostr git",
 });
 

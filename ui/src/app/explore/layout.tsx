@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import {
   EXPLORE_DESCRIPTION,
   buildPageSiteMetadata,
@@ -9,7 +10,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/explore",
   title: "Repos on Nostr",
   description: EXPLORE_DESCRIPTION,
-  imagePath: "/og/sign/explore",
+  imagePath: hubOgImagePath("explore"),
   imageAlt: "Repos on Nostr — public gits from any forge, in one directory",
 });
 

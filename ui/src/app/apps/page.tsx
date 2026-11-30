@@ -1,3 +1,4 @@
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import {
   APPS_DESCRIPTION,
   buildPageSiteMetadata,
@@ -9,7 +10,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/apps",
   title: "Apps on Nostr",
   description: APPS_DESCRIPTION,
-  imagePath: "/og/sign/apps",
+  imagePath: hubOgImagePath("apps"),
   imageAlt: "Apps on Nostr — installable software announced from the git",
 });
 

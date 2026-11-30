@@ -9,6 +9,8 @@ import {
   platformHintToLabel,
 } from "../nostr/nip82-software";
 
+import { hubOgImagePath } from "./hub-og-cards";
+
 /**
  * Bump when the app share-card drawing changes.
  * `opengraph-image.tsx` / `twitter-image.tsx` repeat this token in a comment
@@ -55,7 +57,7 @@ const TAG_LIMIT = 6;
 
 export function appOgImagePath(appId: string): string {
   const id = (appId || "").trim();
-  if (!id || id.toLowerCase() === "mine") return "/og/sign/apps";
+  if (!id || id.toLowerCase() === "mine") return hubOgImagePath("apps");
   return `/og/app/${encodeURIComponent(id)}`;
 }
 

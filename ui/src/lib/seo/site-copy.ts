@@ -3,8 +3,9 @@
  * so a new drawing needs a path that bot has never fetched.
  * Older drawings: `/og/card/home`, `/og/scene/home`, `/og/live/home`.
  * `/og/sign/home` was the teal orbit. `/og/sign/home2` is the orange one.
+ * `/og/sign/home3` is that card with a bold “announced to nostr”.
  */
-export const HOME_CARD_PATH = "/og/sign/home2";
+export const HOME_CARD_PATH = "/og/sign/home3";
 
 /** Default site title (also used in Open Graph / Twitter). */
 export const SITE_TITLE_DEFAULT = "gittr — gits announced to Nostr";

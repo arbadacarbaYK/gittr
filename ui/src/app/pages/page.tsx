@@ -1,3 +1,4 @@
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import {
   PAGES_DESCRIPTION,
   buildPageSiteMetadata,
@@ -9,7 +10,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/pages",
   title: "Published sites",
   description: PAGES_DESCRIPTION,
-  imagePath: "/og/sign/pages",
+  imagePath: hubOgImagePath("pages"),
   imageAlt: "Published sites — a repository push becomes a site you can open",
 });
 

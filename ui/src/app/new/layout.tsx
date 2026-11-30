@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import {
   NEW_DESCRIPTION,
   buildPageSiteMetadata,
@@ -9,7 +10,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/new",
   title: "Create or import",
   description: NEW_DESCRIPTION,
-  imagePath: "/og/sign/new",
+  imagePath: hubOgImagePath("new"),
   imageAlt:
     "gittr — create a Nostr git repo or import from GitHub, GitLab, Codeberg",
 });

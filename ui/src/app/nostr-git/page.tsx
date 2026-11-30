@@ -1,4 +1,5 @@
 import { GITTR_DOC_README_PATH } from "@/lib/gittr-repo-links";
+import { hubOgImagePath } from "@/lib/seo/hub-og-cards";
 import { nostrGitArticleJsonLd, nostrGitFaqJsonLd } from "@/lib/seo/json-ld";
 import { JsonLd } from "@/lib/seo/json-ld-script";
 import {
@@ -16,7 +17,7 @@ export const metadata = buildPageSiteMetadata({
   path: "/nostr-git",
   title: "Why Nostr git",
   description: NOSTR_GIT_DESCRIPTION,
-  imagePath: "/og/sign/nostr-git",
+  imagePath: hubOgImagePath("nostrGit"),
   imageAlt: "Why Nostr git — repos, pages, and apps that stay yours",
 });
 
