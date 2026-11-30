@@ -7,7 +7,6 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
 import sharp from "sharp";
 
 const W = 1200;
@@ -121,14 +120,13 @@ function homeScene(fonts: string): string {
   );
 }
 
-function productSvg(
-  card: ShotCard | PanelCard,
-  fonts: string
-): string {
+function productSvg(card: ShotCard | PanelCard, fonts: string): string {
   const sentence = card.lines
     .map(
       (line, index) =>
-        `<text x="56" y="${168 + index * 36}" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="24">${esc(
+        `<text x="56" y="${
+          168 + index * 36
+        }" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="24">${esc(
           line
         )}</text>`
     )
@@ -152,11 +150,11 @@ function productSvg(
             return `<g transform="translate(630 ${y})">
               <rect width="514" height="170" rx="16" fill="${PANEL}" stroke="${LINE}"/>
               <text x="28" y="52" fill="${ORANGE}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="28" font-weight="700">${esc(
-                panel.title
-              )}</text>
+              panel.title
+            )}</text>
               <text x="28" y="90" fill="${MUTED}" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="20">${esc(
-                panel.line
-              )}</text>
+              panel.line
+            )}</text>
               <rect x="28" y="112" width="210" height="36" rx="8" fill="${ORANGE}"/>
               <text x="133" y="136" text-anchor="middle" fill="#1a1208" font-family="Gittr Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700">${esc(
                 panel.button
@@ -338,7 +336,9 @@ export async function renderHubScenePng(id: string): Promise<Buffer> {
     .catch(() => null);
 
   if (id === "home" || (!SHOTS[id] && !PANELS[id])) {
-    const base = await sharp(Buffer.from(homeScene(fonts))).png().toBuffer();
+    const base = await sharp(Buffer.from(homeScene(fonts)))
+      .png()
+      .toBuffer();
     const layers: { input: Buffer; left: number; top: number }[] = [];
     if (logo) {
       const mark = await sharp(logo)
@@ -354,7 +354,7 @@ export async function renderHubScenePng(id: string): Promise<Buffer> {
         .resize(280, undefined, { fit: "inside" })
         .png()
         .toBuffer();
-      layers.push({ input: signature, left: 880, top: 470 });
+      layers.push({ input: signature, left: 880, top: 448 });
     } catch {
       /* orbit still reads as the homepage */
     }

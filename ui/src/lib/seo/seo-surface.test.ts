@@ -112,8 +112,10 @@ describe("json-ld", () => {
       "Your repositories stay findable on Nostr when a forge goes down — issues, pull requests, pages, apps, and bounties in one place."
     );
     expect(SITE_DESCRIPTION_DEFAULT.length).toBeLessThanOrEqual(160);
-    expect(SITE_TITLE_DEFAULT).toBe("gittr — your repos stay findable");
-    expect(HOME_CARD_PATH).toBe("/og/sign/home4");
+    expect(SITE_TITLE_DEFAULT).toBe(
+      "gittr — decentralized repos, apps and nostr pages"
+    );
+    expect(HOME_CARD_PATH).toBe("/og/sign/home5");
     expect(SITE_DESCRIPTION_DEFAULT.toLowerCase()).not.toMatch(/\bhost/);
   });
 });

@@ -4,12 +4,14 @@
  * Older drawings: `/og/card/home`, `/og/scene/home`, `/og/live/home`.
  * `/og/sign/home` was the teal orbit. `/og/sign/home2` is the orange one.
  * `/og/sign/home3` still said “announced to nostr”.
- * `/og/sign/home4` says “your repos stay findable”.
+ * `/og/sign/home4` said “your repos stay findable”.
+ * `/og/sign/home5` says “decentralized repos, apps and nostr pages”.
  */
-export const HOME_CARD_PATH = "/og/sign/home4";
+export const HOME_CARD_PATH = "/og/sign/home5";
 
 /** Default site title (also used in Open Graph / Twitter). */
-export const SITE_TITLE_DEFAULT = "gittr — your repos stay findable";
+export const SITE_TITLE_DEFAULT =
+  "gittr — decentralized repos, apps and nostr pages";
 
 /** ~155 chars — good for Google snippets and social cards. */
 export const SITE_DESCRIPTION_DEFAULT =

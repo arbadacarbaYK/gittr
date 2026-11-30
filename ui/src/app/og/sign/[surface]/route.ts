@@ -13,7 +13,10 @@ export async function GET(
   const legacy =
     surface === "home" || surface === "home2"
       ? "home"
-      : surface.length > 1 && (surface.endsWith("3") || surface.endsWith("4"))
+      : surface.length > 1 &&
+        (surface.endsWith("3") ||
+          surface.endsWith("4") ||
+          surface.endsWith("5"))
       ? surface.slice(0, -1)
       : surface;
   const card = hubOgCard(legacy) ?? hubOgCard(surface);

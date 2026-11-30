@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The root `opengraph-image.tsx` overwrites layout images on `/` itself.
- * Setting them on this page keeps Telegram on `/og/sign/home4` instead of a
+ * Setting them on this page keeps Telegram on `/og/sign/home5` instead of a
  * picture it already stored for an older path.
  */
 const homeCardUrl = `${getPublicSiteUrl()}${HOME_CARD_PATH}`;
