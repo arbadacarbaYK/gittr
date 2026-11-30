@@ -31,7 +31,7 @@ export async function loadGittrMarkDataUrl(
   }
 }
 
-/** Moon + drawn “gittr” + bold “announced to nostr”. The tagline is heavier than the wordmark so it stays readable when a messenger shrinks the card. */
+/** Moon + drawn “gittr” + bold “your repos stay findable”. The tagline is heavier than the wordmark so it stays readable when a messenger shrinks the card. */
 export async function loadGittrSignatureDataUrl(
   width: number
 ): Promise<string | null> {

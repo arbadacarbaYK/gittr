@@ -17,8 +17,8 @@ export type HubOgCard = {
 export const HUB_OG = {
   home: {
     id: "home",
-    title: "gits announced to Nostr",
-    line: "From any forge. Findable in one place.",
+    title: "your repos stay findable",
+    line: "From any forge. They stay findable on Nostr.",
     mark: "",
   },
   new: {
@@ -96,8 +96,9 @@ const BY_TAGLINE: Record<string, HubOgCard> = {
  */
 export function hubOgImagePath(id: HubOgId | HubOgCard["id"]): string {
   const card = BY_ID[id] ?? HUB_OG[id as HubOgId];
-  // "3" is a new path so Telegram fetches the bold tagline instead of the thin one.
-  return `/og/sign/${card.id}3`;
+  // "4" is a new path so Telegram fetches “your repos stay findable”
+  // instead of the old “announced to nostr” picture it already stored.
+  return `/og/sign/${card.id}4`;
 }
 
 export function hubOgCard(surface: string): HubOgCard | null {

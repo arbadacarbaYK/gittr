@@ -29,7 +29,7 @@ export {
   buildSoftwareAppDescription,
 } from "./site-copy";
 
-const OG_IMAGE_ALT = "gittr — gits announced to Nostr";
+const OG_IMAGE_ALT = SITE_TITLE_DEFAULT;
 
 function absolutePath(siteUrl: string, path: string): string {
   const base = siteUrl.replace(/\/$/, "");

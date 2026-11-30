@@ -12,9 +12,11 @@ import {
 describe("hub share cards", () => {
   it("keeps the homepage card on discovery, not hosting", () => {
     const home = `${HUB_OG.home.title} ${HUB_OG.home.line}`.toLowerCase();
+    expect(home).toContain("findable");
     expect(home).toContain("nostr");
     expect(home).not.toMatch(/\bhost/);
-    expect(hubOgImagePath("home")).toBe("/og/sign/home3");
+    expect(home).not.toMatch(/announc/);
+    expect(hubOgImagePath("home")).toBe("/og/sign/home4");
   });
 
   it("gives each shared page its own title and picture path", () => {
@@ -25,7 +27,7 @@ describe("hub share cards", () => {
     expect(hubOgCard("apps")?.mark).toBe("NIP-82");
     expect(hubOgCard("pages")?.line.toLowerCase()).toContain("site");
     expect(hubOgCard("missing")).toBeNull();
-    expect(hubOgImagePath("nostrGit")).toBe("/og/sign/nostr-git3");
+    expect(hubOgImagePath("nostrGit")).toBe("/og/sign/nostr-git4");
   });
 
   it("still understands the old splash taglines", () => {
@@ -38,7 +40,7 @@ describe("hub share cards", () => {
   it("treats the fresh card paths as our own 1200×630 images", () => {
     expect(
       isOurGeneratedSocialCard(
-        "https://gittr.space/og/sign/home3",
+        "https://gittr.space/og/sign/home4",
         "https://gittr.space"
       )
     ).toBe(true);

@@ -3,16 +3,17 @@
  * so a new drawing needs a path that bot has never fetched.
  * Older drawings: `/og/card/home`, `/og/scene/home`, `/og/live/home`.
  * `/og/sign/home` was the teal orbit. `/og/sign/home2` is the orange one.
- * `/og/sign/home3` is that card with a bold “announced to nostr”.
+ * `/og/sign/home3` still said “announced to nostr”.
+ * `/og/sign/home4` says “your repos stay findable”.
  */
-export const HOME_CARD_PATH = "/og/sign/home3";
+export const HOME_CARD_PATH = "/og/sign/home4";
 
 /** Default site title (also used in Open Graph / Twitter). */
-export const SITE_TITLE_DEFAULT = "gittr — gits announced to Nostr";
+export const SITE_TITLE_DEFAULT = "gittr — your repos stay findable";
 
 /** ~155 chars — good for Google snippets and social cards. */
 export const SITE_DESCRIPTION_DEFAULT =
-  "Announce gits to Nostr from any forge and make them discoverable in one place — issues, pull requests, pages, apps, and bounties.";
+  "Your repositories stay findable on Nostr when a forge goes down — issues, pull requests, pages, apps, and bounties in one place.";
 
 /** Hub routes: keep these distinct from the homepage card so Telegram/X previews match the link. */
 export const APPS_DESCRIPTION =

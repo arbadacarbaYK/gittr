@@ -11,9 +11,9 @@ export async function GET(
 ) {
   const { surface } = await context.params;
   const legacy =
-    surface === "home" || surface === "home2" || surface === "home3"
+    surface === "home" || surface === "home2"
       ? "home"
-      : surface.endsWith("3")
+      : surface.length > 1 && (surface.endsWith("3") || surface.endsWith("4"))
       ? surface.slice(0, -1)
       : surface;
   const card = hubOgCard(legacy) ?? hubOgCard(surface);

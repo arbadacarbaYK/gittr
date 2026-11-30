@@ -109,10 +109,11 @@ describe("json-ld", () => {
 
   it("keeps the homepage card on discovery, not hosting", () => {
     expect(SITE_DESCRIPTION_DEFAULT).toBe(
-      "Announce gits to Nostr from any forge and make them discoverable in one place — issues, pull requests, pages, apps, and bounties."
+      "Your repositories stay findable on Nostr when a forge goes down — issues, pull requests, pages, apps, and bounties in one place."
     );
-    expect(SITE_TITLE_DEFAULT).toBe("gittr — gits announced to Nostr");
-    expect(HOME_CARD_PATH).toBe("/og/sign/home3");
+    expect(SITE_DESCRIPTION_DEFAULT.length).toBeLessThanOrEqual(160);
+    expect(SITE_TITLE_DEFAULT).toBe("gittr — your repos stay findable");
+    expect(HOME_CARD_PATH).toBe("/og/sign/home4");
     expect(SITE_DESCRIPTION_DEFAULT.toLowerCase()).not.toMatch(/\bhost/);
   });
 });
