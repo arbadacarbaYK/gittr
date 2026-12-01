@@ -720,6 +720,8 @@ export default function RepoSettingsPage() {
           publicRead: isPublic,
           publicWrite: false, // Repos are read-only for non-owners
           links: repoLinks.length > 0 ? repoLinks : undefined,
+          // Older announcement must not put the previous About back after Save.
+          aboutFromForgeAt: Math.floor(Date.now() / 1000),
         } as StoredRepo & {
           publicRead?: boolean;
           publicWrite?: boolean;

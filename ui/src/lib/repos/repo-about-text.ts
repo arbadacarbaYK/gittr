@@ -128,9 +128,9 @@ export function preferOwnedDescription(
 }
 
 /**
- * Refetch writes the forge About and stamps `aboutFromForgeAt`.
- * Keep that line while the announcement is older than the refetch.
- * A later Push (newer created_at) replaces it.
+ * Refetch and Settings Save write the About and stamp `aboutFromForgeAt`.
+ * Keep that line while the announcement is older than the stamp.
+ * A later announcement (newer created_at) replaces it.
  */
 export function descriptionKeepingForgeRefetch(
   current: string | undefined | null,

@@ -380,7 +380,7 @@ import ReactMarkdown from "react-markdown";
 const GITTR_CHAIN_README_PUSH_AFTER_REFETCH_KEY =
   "gittr_chain_readme_push_after_refetch_v1";
 
-/** Forge Refetch stamps `aboutFromForgeAt`. Keep that About over an older card. */
+/** Refetch and Settings Save stamp `aboutFromForgeAt`. Keep that About over an older card. */
 function aboutAfterAnnouncement(
   local: string | undefined,
   eventDesc: string | undefined,
@@ -9351,6 +9351,13 @@ export function RepoCodePage() {
                     // Privacy / links / About update when announcement has no contributor list
                     setRepoData((prev: any) => {
                       if (!prev) {
+                        const nextDesc = aboutAfterAnnouncement(
+                          "",
+                          eventRepoData.description,
+                          resolvedParams.entity,
+                          resolvedParams.repo,
+                          event.created_at
+                        );
                         return {
                           entity: resolvedParams.entity,
                           repo: resolvedParams.repo,
@@ -9358,7 +9365,8 @@ export function RepoCodePage() {
                             eventRepoData.repositoryName || resolvedParams.repo,
                           readme: "",
                           files: [],
-                          description: eventRepoData.description || "",
+                          description:
+                            nextDesc || eventRepoData.description || "",
                           contributors: [],
                           defaultBranch: eventRepoData.defaultBranch || "main",
                           ownerPubkey: event.pubkey,

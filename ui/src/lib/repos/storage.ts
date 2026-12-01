@@ -115,9 +115,9 @@ export interface StoredRepo {
   filesBranch?: string;
   description?: string;
   /**
-   * Unix seconds. Set when Refetch wrote About from the forge.
+   * Unix seconds. Set when Refetch or Settings Save wrote About locally.
    * An older kind 30617 must not put the previous About back.
-   * A newer announcement (Push) replaces it.
+   * A newer announcement replaces it.
    */
   aboutFromForgeAt?: number;
   stars?: number;
