@@ -100,3 +100,28 @@ describe("preferOwnedDescription", () => {
     ).toBe("New about from settings");
   });
 });
+
+describe("descriptionKeepingForgeRefetch", () => {
+  it("keeps the forge About when the announcement is older", async () => {
+    const { descriptionKeepingForgeRefetch } = await import("./repo-about-text");
+    const forge = "Public git server for gittr. Bare repos on disk.";
+    const announcement =
+      "Public git bridge for gittr. Formerly published as gitnostr.";
+    expect(
+      descriptionKeepingForgeRefetch(forge, announcement, "gittr-git-bridge", 1_700_000_100, 1_700_000_000)
+    ).toBe(forge);
+  });
+
+  it("takes a newer announcement after Push", async () => {
+    const { descriptionKeepingForgeRefetch } = await import("./repo-about-text");
+    expect(
+      descriptionKeepingForgeRefetch(
+        "Public git server for gittr.",
+        "Pushed about",
+        "gittr-git-bridge",
+        1_700_000_000,
+        1_700_000_100
+      )
+    ).toBe("Pushed about");
+  });
+});

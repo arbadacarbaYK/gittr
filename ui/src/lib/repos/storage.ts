@@ -114,6 +114,12 @@ export interface StoredRepo {
   /** Git tip the last persisted Code-tab tree was listed from (may differ from defaultBranch). */
   filesBranch?: string;
   description?: string;
+  /**
+   * Unix seconds. Set when Refetch wrote About from the forge.
+   * An older kind 30617 must not put the previous About back.
+   * A newer announcement (Push) replaces it.
+   */
+  aboutFromForgeAt?: number;
   stars?: number;
   forks?: number;
   languages?: Record<string, number>;

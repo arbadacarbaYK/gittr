@@ -127,6 +127,31 @@ export function preferOwnedDescription(
   return eventDesc || cur || "";
 }
 
+/**
+ * Refetch writes the forge About and stamps `aboutFromForgeAt`.
+ * Keep that line while the announcement is older than the refetch.
+ * A later Push (newer created_at) replaces it.
+ */
+export function descriptionKeepingForgeRefetch(
+  current: string | undefined | null,
+  fromEvent: string | undefined | null,
+  repoName: string,
+  forgeAtSec: number,
+  eventCreatedAtSec: number
+): string {
+  const cur = (current || "").trim();
+  const forgeAt = Number(forgeAtSec) || 0;
+  const eventAt = Number(eventCreatedAtSec) || 0;
+  if (
+    forgeAt > 0 &&
+    (eventAt <= 0 || eventAt <= forgeAt) &&
+    !isUnusableRepositoryDescription(cur, repoName)
+  ) {
+    return cur;
+  }
+  return preferOwnedDescription(current, fromEvent, repoName);
+}
+
 /** Repo cards (home, explore, repositories list): real blurb only, never "Imported from …". */
 export function repoCardDescriptionText(
   description: string | undefined | null,

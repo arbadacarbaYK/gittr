@@ -18,6 +18,7 @@ import { parseGiteaCompatibleRepo } from "@/lib/repos/gitea-forge";
 import { fetchRepoCloneHintsFromProfile } from "@/lib/repos/hydrate-clone-from-profile-repos";
 import {
   descriptionAfterForgeRefetch,
+  descriptionKeepingForgeRefetch,
   isUnusableRepositoryDescription,
 } from "@/lib/repos/repo-about-text";
 import { storedGithubSourceUnchanged } from "@/lib/repos/repo-page-chrome";
@@ -676,11 +677,17 @@ export function persistRepoAnnouncementMeta(opts: {
   const clone = Array.isArray(opts.clone)
     ? opts.clone.filter((u) => typeof u === "string" && u.trim())
     : [];
-  const description = descriptionAfterForgeRefetch(
-    typeof opts.description === "string" ? opts.description : "",
+  const forgeAt =
+    idx >= 0 ? Number(repos[idx]?.aboutFromForgeAt) || 0 : 0;
+  const eventAt = Number(opts.eventCreatedAt) || 0;
+  const description = descriptionKeepingForgeRefetch(
     idx >= 0 ? repos[idx]?.description : "",
-    opts.repo
+    typeof opts.description === "string" ? opts.description : "",
+    opts.repo,
+    forgeAt,
+    eventAt
   );
+  const clearForgeAbout = forgeAt > 0 && eventAt > forgeAt;
   const owner =
     typeof opts.ownerPubkey === "string" &&
     /^[0-9a-f]{64}$/i.test(opts.ownerPubkey)
@@ -697,7 +704,6 @@ export function persistRepoAnnouncementMeta(opts: {
   }
   const clearedAt =
     idx >= 0 ? Number(repos[idx]?.forgeSourceClearedAt) || 0 : 0;
-  const eventAt = Number(opts.eventCreatedAt) || 0;
   const newerThanClear = clearedAt > 0 && eventAt > clearedAt;
   if (source && isRefetchableUpstreamSourceUrl(source)) {
     if (!(clearedAt > 0) || newerThanClear) {
@@ -785,6 +791,7 @@ export function persistRepoAnnouncementMeta(opts: {
       delete next.forkedFrom;
     }
     // A live 30617 is not a local-only stub — drop the misleading badge.
+    if (clearForgeAbout) delete next.aboutFromForgeAt;
     if ((eventId || next.lastNostrEventId) && next.status === "local") {
       delete next.status;
     }

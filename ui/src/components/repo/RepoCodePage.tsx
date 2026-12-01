@@ -158,9 +158,9 @@ import { persistForgeSourceCleared } from "@/lib/repos/persist-forge-source-choi
 import { readProfileOpenHandoff } from "@/lib/repos/profile-open-handoff";
 import {
   descriptionAfterForgeRefetch,
+  descriptionKeepingForgeRefetch,
   isPlaceholderRepositoryDescription,
   isUnusableRepositoryDescription,
-  preferOwnedDescription,
   sidebarAboutText,
 } from "@/lib/repos/repo-about-text";
 import {
@@ -379,6 +379,32 @@ import ReactMarkdown from "react-markdown";
 /** After Nostr refetch (full reload), resume README gittr block + Push to Nostr. */
 const GITTR_CHAIN_README_PUSH_AFTER_REFETCH_KEY =
   "gittr_chain_readme_push_after_refetch_v1";
+
+/** Forge Refetch stamps `aboutFromForgeAt`. Keep that About over an older card. */
+function aboutAfterAnnouncement(
+  local: string | undefined,
+  eventDesc: string | undefined,
+  entity: string,
+  repo: string,
+  eventCreatedAt: number | undefined
+): string {
+  let forgeAt = 0;
+  let stored = local;
+  try {
+    const row = findRepoByEntityAndName(loadStoredRepos(), entity, repo);
+    forgeAt = Number(row?.aboutFromForgeAt) || 0;
+    if (forgeAt > 0 && row?.description) stored = row.description;
+  } catch {
+    forgeAt = 0;
+  }
+  return descriptionKeepingForgeRefetch(
+    stored,
+    eventDesc,
+    repo,
+    forgeAt,
+    Number(eventCreatedAt) || 0
+  );
+}
 
 /** Session sticky: skip gittr-bridge file-content after a full branch sweep 404'd.
  * GRASP-only repos (e.g. fips on pyramid) are not on our bare store — hammering
@@ -9086,10 +9112,12 @@ export function RepoCodePage() {
                     eventRepoData.links
                   );
 
-                  const nextDesc = preferOwnedDescription(
+                  const nextDesc = aboutAfterAnnouncement(
                     base.description,
                     eventRepoData.description,
-                    resolvedParams.repo
+                    resolvedParams.entity,
+                    resolvedParams.repo,
+                    event.created_at
                   );
 
                   if (
@@ -9273,10 +9301,12 @@ export function RepoCodePage() {
                           eventRepoData.links
                         ),
                         ...(() => {
-                          const nextDesc = preferOwnedDescription(
+                          const nextDesc = aboutAfterAnnouncement(
                             base.description,
                             eventRepoData.description,
-                            resolvedParams.repo
+                            resolvedParams.entity,
+                            resolvedParams.repo,
+                            event.created_at
                           );
                           if (
                             nextDesc &&
@@ -9352,10 +9382,12 @@ export function RepoCodePage() {
                             : {}),
                         } as StoredRepo;
                       }
-                      const nextDesc = preferOwnedDescription(
+                      const nextDesc = aboutAfterAnnouncement(
                         prev.description,
                         eventRepoData.description,
-                        resolvedParams.repo
+                        resolvedParams.entity,
+                        resolvedParams.repo,
+                        event.created_at
                       );
                       if (
                         nextDesc &&
@@ -21790,6 +21822,16 @@ export function RepoCodePage() {
                                           existingRepo.description,
                                           resolvedParams.repo
                                         );
+                                      const githubAbout = String(
+                                        importData.description || ""
+                                      ).trim();
+                                      const stampedForgeAbout =
+                                        !!githubAbout &&
+                                        nextDescription === githubAbout &&
+                                        !isUnusableRepositoryDescription(
+                                          nextDescription,
+                                          resolvedParams.repo
+                                        );
                                       const descriptionChanged =
                                         nextDescription !==
                                         (existingRepo.description || "");
@@ -21835,6 +21877,13 @@ export function RepoCodePage() {
                                           importData.readme ||
                                           existingRepo.readme,
                                         description: nextDescription,
+                                        ...(stampedForgeAbout
+                                          ? {
+                                              aboutFromForgeAt: Math.floor(
+                                                Date.now() / 1000
+                                              ),
+                                            }
+                                          : {}),
                                         stars:
                                           importData.stars !== undefined
                                             ? importData.stars
@@ -21913,6 +21962,8 @@ export function RepoCodePage() {
                                         releases?: unknown[];
                                         lastModifiedAt?: number;
                                       };
+
+                                      saveStoredRepos(repos);
 
                                       // CRITICAL: Update effectiveSourceUrl state immediately so button text updates
                                       if (
@@ -22555,6 +22606,13 @@ export function RepoCodePage() {
                                             "",
                                             resolvedParams.repo
                                           ),
+                                        ...(String(importData.description || "").trim()
+                                          ? {
+                                              aboutFromForgeAt: Math.floor(
+                                                Date.now() / 1000
+                                              ),
+                                            }
+                                          : {}),
                                         stars: importData.stars || 0,
                                         forks: importData.forks || 0,
                                         languages: importData.languages || [],
