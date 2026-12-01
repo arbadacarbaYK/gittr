@@ -32,7 +32,7 @@ Help has a search box. It looks through every topic and the writing inside it, i
 
 ## What you can do
 
-- Import from GitHub, GitLab, Codeberg, or Forgejo, then Push to Nostr. A fork is different: it copies the parent’s files into a new repo.
+- Import from GitHub, GitLab, Codeberg, or Forgejo, then Push to Nostr. **Import & push** on the new-repo page copies the git history first and asks Amber to approve that copy, then the announcement. A fork is different: it copies the parent’s files into a new repo.
 - Or create a repo here and Push to Nostr.
 - Issues, pull requests, and a To do board.
 - Pages, an apps catalog, and Lightning bounties.

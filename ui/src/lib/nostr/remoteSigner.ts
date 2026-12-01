@@ -1364,6 +1364,12 @@ export class RemoteSignerManager {
   private bootstrapInFlight: Promise<void> | null = null;
   /** True only after a successful NIP-46 RPC round-trip in this page lifetime. */
   private rpcHealthy = false;
+  /**
+   * The next sign_event drops warm bunker sockets and dials again.
+   * A page that already warmed Amber will otherwise sign in the background
+   * and the phone never comes forward.
+   */
+  private freshDialBeforeNextSign = false;
   private healthProbeInFlight: Promise<void> | null = null;
   private bunkerWarmInFlight: Promise<void> | null = null;
   private bunkerKeepaliveTimer: ReturnType<typeof setInterval> | null = null;
@@ -2147,6 +2153,14 @@ export class RemoteSignerManager {
   }
 
   /**
+   * Push is about to ask for a signature. Drop the already-open bunker
+   * connection so this sign dials Amber instead of using the quiet warm socket.
+   */
+  armFreshAmberDial(): void {
+    this.freshDialBeforeNextSign = true;
+  }
+
+  /**
    * Sign event through remote signer (NIP-46 sign_event).
    */
   async signEvent(event: UnsignedEvent): Promise<NostrEvent> {
@@ -2170,6 +2184,32 @@ export class RemoteSignerManager {
   private async signEventWhilePageRelaysYield(
     event: UnsignedEvent
   ): Promise<NostrEvent> {
+    if (this.freshDialBeforeNextSign) {
+      this.freshDialBeforeNextSign = false;
+      if (this.bunkerDialInFlight) {
+        try {
+          await this.bunkerDialInFlight;
+        } catch {
+          /* the sign below dials again */
+        }
+      }
+      if (this.bunkerWarmInFlight) {
+        try {
+          await this.bunkerWarmInFlight;
+        } catch {
+          /* the sign below dials again */
+        }
+      }
+      try {
+        this.resetDirectPool();
+      } catch {
+        /* pool may already be empty */
+      }
+      this.rpcHealthy = false;
+      console.log(
+        "[RemoteSigner] Dropped warm bunker sockets so this signature dials Amber"
+      );
+    }
     await this.ensureRpcHealthy();
     const session = this.requireSession();
     const payload = toSignEventTemplate(event);

@@ -51,6 +51,7 @@ import {
   OBJECTS_NOT_COPIED_MESSAGE,
   blockEmptyRepositoryState,
   blockPushWhenFileBytesMissing,
+  earliestCommitIdFromHistory,
   requireObjectsBeforeAnnouncement,
 } from "./push-empty-guard";
 import {
@@ -278,6 +279,11 @@ export async function pushRepoToNostr(
       throw new Error(NO_SIGNING_METHOD_MESSAGE);
     }
     resolvedSource = resolved.source;
+    if (resolvedSource === "remote") {
+      // Page load already opened Amber quietly. The first signature of this
+      // push must dial again or the phone never asks.
+      remoteSigner?.armFreshAmberDial();
+    }
     if (resolved.privateKey) {
       effectivePrivateKey = resolved.privateKey;
     }
@@ -2006,6 +2012,151 @@ export async function pushRepoToNostr(
       };
     }
 
+    // Copy the forge tip BEFORE the announcement is built or signed.
+    // A first import has no git repo yet. Looking up commits first 404s, Amber
+    // then signs a kind 30617 with no earliest-commit tag, and other git apps
+    // ignore it until a second push. The copy is authorized by a kind 24242
+    // challenge (not the announcement, which does not exist yet) so Amber is
+    // asked before anything is published.
+    let refs: Array<{ ref: string; commit: string }> = [];
+
+    if (deferToBridgeSourceClone) {
+      const forgeSigner = getBridgeSigner();
+      if (!forgeSigner) {
+        onProgress?.(
+          "⚠️ Cannot copy this repo onto the git server without a signer"
+        );
+      } else {
+        onProgress?.(
+          "⏳ Approve the git copy in Amber, then this page will announce the repo…"
+        );
+        try {
+          // The server allows 5 copies per minute per person. Wait and retry
+          // before any announcement, or a batch leaves empty repo cards.
+          let syncResult = await syncBridgeFromSource({
+            ownerPubkey: pubkey,
+            repo: actualRepositoryName,
+            sourceUrl: upstreamSourceUrl,
+            branch: repo.defaultBranch || "main",
+            pubkey,
+            signer: forgeSigner,
+          });
+          for (
+            let waited = 0;
+            syncResult.status === 429 && waited < 8;
+            waited++
+          ) {
+            const seconds = Math.min(
+              90,
+              Math.max(5, syncResult.retryAfterSeconds || 60)
+            );
+            onProgress?.(
+              `⏳ Copy limit reached — waiting ${seconds}s, then copying this repo…`
+            );
+            await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+            syncResult = await syncBridgeFromSource({
+              ownerPubkey: pubkey,
+              repo: actualRepositoryName,
+              sourceUrl: upstreamSourceUrl,
+              branch: repo.defaultBranch || "main",
+              pubkey,
+              signer: forgeSigner,
+            });
+          }
+          if (
+            syncResult.success &&
+            Array.isArray(syncResult.refs) &&
+            syncResult.refs.length > 0
+          ) {
+            refs = syncResult.refs;
+            const tip =
+              syncResult.headCommit || refs.find((r) => r.commit)?.commit;
+            onProgress?.(
+              `✅ Bridge matches forge tip${
+                tip ? ` (${String(tip).slice(0, 12)}…)` : ""
+              }`
+            );
+            console.log(`✅ [Push Repo] sync-from-source ok tip=${tip}`, {
+              refs: refs.length,
+              syncedFrom: syncResult.syncedFrom,
+            });
+          } else {
+            onProgress?.(
+              `⚠️ Forge sync incomplete (${
+                syncResult.error || "no refs"
+              }) — polling bridge…`
+            );
+            console.warn(
+              `⚠️ [Push Repo] sync-from-source soft-fail`,
+              syncResult
+            );
+          }
+        } catch (syncErr: any) {
+          console.warn(`⚠️ [Push Repo] sync-from-source error`, syncErr);
+          onProgress?.("⚠️ Forge sync error — polling existing bridge refs…");
+        }
+        if (refs.length === 0) {
+          const clonedRefs = await pollBridgeRepoRefs(
+            pubkey,
+            actualRepositoryName,
+            repo.defaultBranch || "main",
+            90000
+          );
+          if (clonedRefs.length > 0) {
+            refs = clonedRefs;
+            const refsWithCommits = refs.filter(
+              (r) => r.commit && r.commit.length > 0
+            ).length;
+            onProgress?.(
+              `✅ Bridge refs ready (${refsWithCommits} with commits)`
+            );
+          } else {
+            onProgress?.(
+              "⚠️ The git server still has no commits for this repo"
+            );
+          }
+        }
+
+        if (normalizedDeletedPaths.length > 0 && refs.length > 0) {
+          onProgress?.(
+            `🗑️ Applying ${normalizedDeletedPaths.length} deleted path(s) on bridge…`
+          );
+          try {
+            const { pushFilesToBridge } = await import("./push-to-bridge");
+            const deleteResult = await pushFilesToBridge({
+              ownerPubkey: pubkey,
+              repoSlug: actualRepositoryName,
+              entity,
+              branch: repo.defaultBranch || "main",
+              files: [],
+              commitDate: Math.floor(Date.now() / 1000),
+              pubkey,
+              signer: forgeSigner,
+              deletedPaths: normalizedDeletedPaths,
+            });
+            if (
+              deleteResult?.refs &&
+              Array.isArray(deleteResult.refs) &&
+              deleteResult.refs.length > 0
+            ) {
+              refs = deleteResult.refs;
+              onProgress?.(
+                `✅ Bridge tip updated after ${normalizedDeletedPaths.length} deletion(s)`
+              );
+            }
+          } catch (deleteErr: any) {
+            console.warn(
+              `⚠️ [Push Repo] Post-sync deletion commit failed`,
+              deleteErr
+            );
+            onProgress?.(
+              "⚠️ Could not apply deletions on bridge — files may still appear upstream"
+            );
+          }
+        }
+      }
+    }
+
     // Step 6: Create repository event with ALL current state
     onProgress?.("Creating repository event...");
 
@@ -2241,6 +2392,7 @@ export async function pushRepoToNostr(
       // This helps identify repos among forks and group related repos
       // Try to get first commit from localStorage, or fetch from bridge if not available
       let earliestCommitId: string | undefined;
+      let localOldestId: string | undefined;
 
       // First, try localStorage commits
       if (
@@ -2256,12 +2408,14 @@ export async function pushRepoToNostr(
           firstCommit.id &&
           typeof firstCommit.id === "string"
         ) {
-          earliestCommitId = firstCommit.id;
+          localOldestId = firstCommit.id;
         }
       }
 
-      // If not in localStorage, try fetching from bridge API
-      if (!earliestCommitId && typeof window !== "undefined") {
+      let bridgeNewestFirstIds: string[] | undefined;
+      // If not in localStorage, try fetching from bridge API.
+      // On a first import this only works after the forge copy above.
+      if (!localOldestId && typeof window !== "undefined") {
         try {
           const branch = repo.defaultBranch || "main";
           const commitsUrl = `/api/nostr/repo/commits?ownerPubkey=${encodeURIComponent(
@@ -2277,20 +2431,11 @@ export async function pushRepoToNostr(
               Array.isArray(commitsData.commits) &&
               commitsData.commits.length > 0
             ) {
-              // Git log returns commits in reverse chronological order (newest first)
-              // So the LAST commit in the array is the earliest (oldest)
-              const earliestCommit =
-                commitsData.commits[commitsData.commits.length - 1];
-              if (
-                earliestCommit &&
-                earliestCommit.id &&
-                typeof earliestCommit.id === "string"
-              ) {
-                earliestCommitId = earliestCommit.id;
-                console.log(
-                  `✅ [Push Repo] Fetched earliest unique commit from bridge: ${earliestCommitId}`
-                );
-              }
+              bridgeNewestFirstIds = commitsData.commits
+                .map((commit: { id?: unknown }) =>
+                  typeof commit?.id === "string" ? commit.id : ""
+                )
+                .filter((id: string) => id.length > 0);
             }
           }
         } catch (error) {
@@ -2299,6 +2444,16 @@ export async function pushRepoToNostr(
             error
           );
         }
+      }
+
+      earliestCommitId = earliestCommitIdFromHistory({
+        localOldestId,
+        bridgeNewestFirstIds,
+      });
+      if (earliestCommitId && !localOldestId) {
+        console.log(
+          `✅ [Push Repo] Fetched earliest unique commit from bridge: ${earliestCommitId}`
+        );
       }
 
       if (earliestCommitId) {
@@ -2428,6 +2583,11 @@ export async function pushRepoToNostr(
       }
 
       // Sign via resolved NIP-07 / remote signer / nsec bridge
+      onProgress?.(
+        resolvedSource === "remote"
+          ? "⏳ Approve the repository announcement in Amber…"
+          : "Signing the repository announcement…"
+      );
       console.log(
         `✍️ [Push Repo] Signing event with ${
           resolvedSource === "remote"
@@ -2562,137 +2722,8 @@ export async function pushRepoToNostr(
       throw new Error(NO_SIGNING_METHOD_MESSAGE);
     }
 
-    // Copy git objects BEFORE the kind 30617 announcement.
-    // Publishing first makes the bridge create an empty bare repo. If the copy
-    // then fails, people see the repo card and no files.
-    let refs: Array<{ ref: string; commit: string }> = [];
-
-    if (deferToBridgeSourceClone) {
-      onProgress?.("⏳ Syncing bridge bare mirror to forge tip…");
-      try {
-        // The server allows 5 copies per minute per person. Wait and retry
-        // before any announcement, or a batch leaves empty repo cards.
-        let syncResult = await syncBridgeFromSource({
-          ownerPubkey: pubkey,
-          repo: actualRepositoryName,
-          sourceUrl: upstreamSourceUrl,
-          branch: repo.defaultBranch || "main",
-          pubkey,
-          signer: getBridgeSigner()!,
-          authEvent: repoEvent,
-        });
-        for (
-          let waited = 0;
-          syncResult.status === 429 && waited < 8;
-          waited++
-        ) {
-          const seconds = Math.min(
-            90,
-            Math.max(5, syncResult.retryAfterSeconds || 60)
-          );
-          onProgress?.(
-            `⏳ Copy limit reached — waiting ${seconds}s, then copying this repo…`
-          );
-          await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
-          syncResult = await syncBridgeFromSource({
-            ownerPubkey: pubkey,
-            repo: actualRepositoryName,
-            sourceUrl: upstreamSourceUrl,
-            branch: repo.defaultBranch || "main",
-            pubkey,
-            signer: getBridgeSigner()!,
-            authEvent: repoEvent,
-          });
-        }
-        if (
-          syncResult.success &&
-          Array.isArray(syncResult.refs) &&
-          syncResult.refs.length > 0
-        ) {
-          refs = syncResult.refs;
-          const tip =
-            syncResult.headCommit || refs.find((r) => r.commit)?.commit;
-          onProgress?.(
-            `✅ Bridge matches forge tip${
-              tip ? ` (${String(tip).slice(0, 12)}…)` : ""
-            }`
-          );
-          console.log(`✅ [Push Repo] sync-from-source ok tip=${tip}`, {
-            refs: refs.length,
-            syncedFrom: syncResult.syncedFrom,
-          });
-        } else {
-          onProgress?.(
-            `⚠️ Forge sync incomplete (${
-              syncResult.error || "no refs"
-            }) — polling bridge…`
-          );
-          console.warn(`⚠️ [Push Repo] sync-from-source soft-fail`, syncResult);
-        }
-      } catch (syncErr: any) {
-        console.warn(`⚠️ [Push Repo] sync-from-source error`, syncErr);
-        onProgress?.("⚠️ Forge sync error — polling existing bridge refs…");
-      }
-      if (refs.length === 0) {
-        const clonedRefs = await pollBridgeRepoRefs(
-          pubkey,
-          actualRepositoryName,
-          repo.defaultBranch || "main",
-          90000
-        );
-        if (clonedRefs.length > 0) {
-          refs = clonedRefs;
-          const refsWithCommits = refs.filter(
-            (r) => r.commit && r.commit.length > 0
-          ).length;
-          onProgress?.(
-            `✅ Bridge refs ready (${refsWithCommits} with commits)`
-          );
-        } else {
-          onProgress?.("⚠️ The git server still has no commits for this repo");
-        }
-      }
-
-      if (normalizedDeletedPaths.length > 0 && refs.length > 0) {
-        onProgress?.(
-          `🗑️ Applying ${normalizedDeletedPaths.length} deleted path(s) on bridge…`
-        );
-        try {
-          const { pushFilesToBridge } = await import("./push-to-bridge");
-          const deleteResult = await pushFilesToBridge({
-            ownerPubkey: pubkey,
-            repoSlug: actualRepositoryName,
-            entity,
-            branch: repo.defaultBranch || "main",
-            files: [],
-            commitDate: Math.floor(Date.now() / 1000),
-            authEvent: repoEvent,
-            pubkey,
-            signer: getBridgeSigner()!,
-            deletedPaths: normalizedDeletedPaths,
-          });
-          if (
-            deleteResult?.refs &&
-            Array.isArray(deleteResult.refs) &&
-            deleteResult.refs.length > 0
-          ) {
-            refs = deleteResult.refs;
-            onProgress?.(
-              `✅ Bridge tip updated after ${normalizedDeletedPaths.length} deletion(s)`
-            );
-          }
-        } catch (deleteErr: any) {
-          console.warn(
-            `⚠️ [Push Repo] Post-sync deletion commit failed`,
-            deleteErr
-          );
-          onProgress?.(
-            "⚠️ Could not apply deletions on bridge — files may still appear upstream"
-          );
-        }
-      }
-    }
-
+    // Forge copy already ran before this event was signed. Local-edit pushes
+    // fill `refs` later, after the file upload.
     const commitsReadyBeforeAnnounce = refs.filter(
       (r) => r.commit && r.commit.length > 0
     ).length;
@@ -3159,6 +3190,7 @@ export async function pushRepoToNostr(
           }
         }
       } else if (
+        refs.every((r) => !r.commit) &&
         shouldAnnounceUpstreamTip({
           sourceUrl: upstreamSourceUrl,
           hasUnpushedEdits: repo.hasUnpushedEdits === true,

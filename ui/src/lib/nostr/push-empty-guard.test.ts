@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   blockEmptyRepositoryState,
   blockPushWhenFileBytesMissing,
+  earliestCommitIdFromHistory,
   requireObjectsBeforeAnnouncement,
 } from "./push-empty-guard";
 
@@ -73,5 +74,33 @@ describe("blockEmptyRepositoryState", () => {
 
   it("allows a branch pointer that names a commit", () => {
     expect(blockEmptyRepositoryState(1)).toBe(false);
+  });
+});
+
+describe("earliestCommitIdFromHistory", () => {
+  it("prefers the oldest local commit", () => {
+    expect(
+      earliestCommitIdFromHistory({
+        localOldestId: "local-root",
+        bridgeNewestFirstIds: ["tip", "root"],
+      })
+    ).toBe("local-root");
+  });
+
+  it("uses the last bridge commit because that log is newest-first", () => {
+    expect(
+      earliestCommitIdFromHistory({
+        bridgeNewestFirstIds: ["tip", "middle", "root"],
+      })
+    ).toBe("root");
+  });
+
+  it("is empty before the forge copy has created any commits", () => {
+    expect(
+      earliestCommitIdFromHistory({
+        localOldestId: "  ",
+        bridgeNewestFirstIds: [],
+      })
+    ).toBeUndefined();
   });
 });
