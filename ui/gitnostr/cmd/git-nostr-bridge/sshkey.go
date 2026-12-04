@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nbd-wtf/go-nostr"
 	"github.com/arbadacarbaYK/gitnostr"
 	"github.com/arbadacarbaYK/gitnostr/bridge"
+	"github.com/nbd-wtf/go-nostr"
 )
 
 func updateAuthorizedKeys(db *sql.DB) error {
@@ -71,28 +71,48 @@ func updateAuthorizedKeys(db *sql.DB) error {
 	return nil
 }
 
-func handleSshKeyEvent(event nostr.Event, db *sql.DB, cfg bridge.Config) error {
+// User-key types we will write into authorized_keys.
+// ssh-dss (DSA) is rejected. sk-* are hardware keys (security key / FIDO).
+// ssh-rsa stays so existing keys keep working; OpenSSH on the host signs them
+// with rsa-sha2-256/512, not the old SHA-1 ssh-rsa algorithm.
+var acceptedSshKeyTypes = map[string]struct{}{
+	"ssh-ed25519":                        {},
+	"ssh-rsa":                            {},
+	"ecdsa-sha2-nistp256":                {},
+	"ecdsa-sha2-nistp384":                {},
+	"ecdsa-sha2-nistp521":                {},
+	"sk-ssh-ed25519@openssh.com":         {},
+	"sk-ecdsa-sha2-nistp256@openssh.com": {},
+}
 
-	keyData := strings.TrimSpace(event.Content)
+func normalizeSshPublicKey(keyData string) (string, error) {
+	keyData = strings.TrimSpace(keyData)
 	parts := strings.Fields(keyData)
-	// OpenSSH public keys: <type> <base64> [comment with optional spaces]
 	if len(parts) < 2 {
-		return fmt.Errorf("invalid key data: %v", keyData)
+		return "", fmt.Errorf("invalid key data: %v", keyData)
 	}
 	keyType := parts[0]
 	keyBody := parts[1]
-	if !strings.HasPrefix(keyType, "ssh-") && !strings.HasPrefix(keyType, "ecdsa-") {
-		return fmt.Errorf("invalid key type: %v", keyType)
+	if _, ok := acceptedSshKeyTypes[keyType]; !ok {
+		return "", fmt.Errorf("invalid key type: %v", keyType)
 	}
 	if keyBody == "" {
-		return fmt.Errorf("invalid key data: missing key material")
+		return "", fmt.Errorf("invalid key data: missing key material")
 	}
-	// Normalize: type + base64 + optional comment (joined)
 	if len(parts) > 2 {
-		keyData = keyType + " " + keyBody + " " + strings.Join(parts[2:], " ")
-	} else {
-		keyData = keyType + " " + keyBody
+		return keyType + " " + keyBody + " " + strings.Join(parts[2:], " "), nil
 	}
+	return keyType + " " + keyBody, nil
+}
+
+func handleSshKeyEvent(event nostr.Event, db *sql.DB, cfg bridge.Config) error {
+
+	keyData := strings.TrimSpace(event.Content)
+	normalized, err := normalizeSshPublicKey(keyData)
+	if err != nil {
+		return err
+	}
+	keyData = normalized
 
 	updatedAt := event.CreatedAt.Unix()
 	res, err := db.Exec("INSERT INTO AuthorizedKeys (PubKey,SshKey,UpdatedAt) VALUES (?,?,?) ON CONFLICT DO UPDATE SET SshKey=?,UpdatedAt=? WHERE UpdatedAt<?;", event.PubKey, keyData, updatedAt, keyData, updatedAt, updatedAt)

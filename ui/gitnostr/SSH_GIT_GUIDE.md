@@ -8,7 +8,9 @@
 
 Hosts: **gittr.space** uses `git.gittr.space`, or run your own bridge — [README.md](README.md) · [docs/STANDALONE_BRIDGE_SETUP.md](docs/STANDALONE_BRIDGE_SETUP.md).
 
-The bridge kind-52 Authors filter includes **repo owners** (`Repository.OwnerPubKey`) and permission targets. Paste real OpenSSH pubkeys (`ssh-ed25519 …`); comments with spaces are accepted.
+The bridge kind-52 Authors filter includes **repo owners** (`Repository.OwnerPubKey`) and permission targets. Paste real OpenSSH pubkeys (`ssh-ed25519` or a hardware `sk-ssh-ed25519` key). RSA and ECDSA still work. DSA (`ssh-dss`) is rejected. Comments with spaces are accepted.
+
+Leave key exchange to OpenSSH. 9.0+ already prefers the hybrid `sntrup761x25519`. OpenSSH 10 prefers `mlkem768x25519-sha256`. Do not pin an old Diffie-Hellman list. Turn password login off for `git` and `git-nostr` (`PasswordAuthentication no`); those accounts have a shell, and the git-only limit is on the public-key line.
 
 ## Quick Start: Set Up SSH Keys
 

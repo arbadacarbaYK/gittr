@@ -195,12 +195,19 @@ Use **absolute paths**. `gitRepoOwners: []` watches all authors’ NIP-34 events
 
 In `/etc/ssh/sshd_config`: `PubkeyAuthentication yes`; allow users `git-nostr` and/or `git`.
 
-**Important:** the bridge updates **`/home/git-nostr/.ssh/authorized_keys` only**. If you use `Match User git` with a **copy** at `/etc/ssh/git-authorized_keys`, keys go stale and clients get password prompts. Point `git` at the live file:
+**Password login stays off.** `git` and `git-nostr` have a normal shell. The “only git, no shell” limit is on the public-key line the bridge writes. A password login would skip that. Put this in `/etc/ssh/sshd_config.d/50-gittr-git-auth.conf` (Debian/Ubuntu include that directory before the rest of `sshd_config`):
 
 ```
-Match User git
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+Match User git,git-nostr
     AuthorizedKeysFile /home/git-nostr/.ssh/authorized_keys
 ```
+
+Do **not** set `KexAlgorithms` by hand. OpenSSH 9.0 and newer already prefer a hybrid post-quantum exchange (`sntrup761x25519`). OpenSSH 9.9 and 10 put `mlkem768x25519-sha256` first (ML-KEM-768 plus X25519). A short custom list on an older package drops the hybrid. Ubuntu 24.04’s OpenSSH 9.6 package has the NTRU hybrid and does not have ML-KEM until the OS moves to OpenSSH 9.9 or 10. Reload after editing: `sudo sshd -t && sudo systemctl reload ssh`.
+
+**Important:** the bridge updates **`/home/git-nostr/.ssh/authorized_keys` only**. If you use `Match User git` with a **copy** at `/etc/ssh/git-authorized_keys`, keys go stale and clients get password prompts. Point `git` at the live file (the drop-in above does this for both `git` and `git-nostr`).
 
 Or after deploy: `SSH_DEPLOY_KEY=~/.ssh/your_key ./scripts/ensure-sshd-git-live-authorized-keys.sh <host>`
 

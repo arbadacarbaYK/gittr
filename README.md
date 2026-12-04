@@ -102,7 +102,7 @@ Names that look related and are not this project ([awesome-nostr](https://github
 
 | Way | On gittr.space | Note |
 | --- | --- | --- |
-| SSH or HTTPS | yes | `git@git.gittr.space:<npub>/repo.git` — [guide](docs/SSH_GIT_GUIDE.md) |
+| SSH or HTTPS | yes | `git@git.gittr.space:<npub>/repo.git` with an Ed25519 key — [guide](docs/SSH_GIT_GUIDE.md) |
 | Your own gittr-git-bridge | yes | [Bridge setup](docs/GIT_NOSTR_BRIDGE_SETUP.md) |
 | `gn` | yes | From a terminal. The git server watches relays |
 | `nostr://` | if you install it | Needs [git-remote-nostr](https://github.com/DanConwayDev/ngit-cli) on your machine |

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatSshKeyContent,
   parseSshPublicKeyLine,
+  sshKeyAlgorithmNote,
   sshKeyBody,
   sshKeyFingerprintHint,
 } from "./openssh-public-key";
@@ -23,6 +24,26 @@ describe("openssh public key helpers", () => {
     expect(() =>
       formatSshKeyContent("ssh-dss AAAAB3NzaC1kc3MAAAA comment")
     ).toThrow(/Invalid key type: ssh-dss/);
+  });
+
+  it("accepts a hardware Ed25519 key and does not warn", () => {
+    const line =
+      "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFake hardware";
+    expect(parseSshPublicKeyLine(line)?.keyType).toBe(
+      "sk-ssh-ed25519@openssh.com"
+    );
+    expect(sshKeyAlgorithmNote("sk-ssh-ed25519@openssh.com")).toBeNull();
+    expect(sshKeyAlgorithmNote("ssh-ed25519")).toBeNull();
+  });
+
+  it("warns on RSA and ECDSA without rejecting them", () => {
+    expect(sshKeyAlgorithmNote("ssh-rsa")).toMatch(/ed25519/);
+    expect(sshKeyAlgorithmNote("ecdsa-sha2-nistp256")).toMatch(/ed25519/);
+    expect(
+      parseSshPublicKeyLine(
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCFake existing"
+      )?.keyType
+    ).toBe("ssh-rsa");
   });
 
   it("rejects a bare token", () => {

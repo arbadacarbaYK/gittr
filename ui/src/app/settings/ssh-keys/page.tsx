@@ -19,6 +19,7 @@ import useSession from "@/lib/nostr/useSession";
 import {
   formatSshKeyContent,
   parseSshPublicKeyLine,
+  sshKeyAlgorithmNote,
   sshKeyBody,
   sshKeyFingerprintHint,
 } from "@/lib/ssh/openssh-public-key";
@@ -873,6 +874,10 @@ export default function SSHKeysPage() {
     );
   }
 
+  const pastedKeyNote = sshKeyAlgorithmNote(
+    parseSshPublicKeyLine(publicKeyInput)?.keyType || ""
+  );
+
   return (
     <div className="p-6">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
@@ -969,9 +974,12 @@ export default function SSHKeysPage() {
                 className="bg-[#0E1116] border-[#383B42] text-white font-mono text-sm"
               />
               <p className="text-xs text-gray-400 mt-1">
-                Paste your public SSH key here (from ~/.ssh/id_*.pub). Then
+                Paste your public SSH key here (from ~/.ssh/id_ed25519.pub). Then
                 approve the Nostr signature in your extension or Amber.
               </p>
+              {pastedKeyNote ? (
+                <p className="text-xs text-amber-200/90 mt-2">{pastedKeyNote}</p>
+              ) : null}
             </div>
 
             {githubKeySuggestions.length > 0 && (

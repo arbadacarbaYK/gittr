@@ -1,9 +1,11 @@
 export const SSH_PUBLIC_KEY_TYPES = [
-  "ssh-rsa",
   "ssh-ed25519",
+  "sk-ssh-ed25519@openssh.com",
+  "ssh-rsa",
   "ecdsa-sha2-nistp256",
   "ecdsa-sha2-nistp384",
   "ecdsa-sha2-nistp521",
+  "sk-ecdsa-sha2-nistp256@openssh.com",
 ] as const;
 
 export type SshPublicKeyType = (typeof SSH_PUBLIC_KEY_TYPES)[number];
@@ -32,6 +34,30 @@ export function sshKeyBody(publicKey: string): string {
   const parsed = parseSshPublicKeyLine(publicKey);
   if (!parsed) return publicKey.trim();
   return `${parsed.keyType} ${parsed.body}`;
+}
+
+/**
+ * New keys should be Ed25519. RSA and ECDSA still work; their signatures are
+ * the ones that get retired when post-quantum signatures arrive. Key exchange
+ * on the git host is already a hybrid (post-quantum + curve25519).
+ */
+export function sshKeyAlgorithmNote(keyType: string): string | null {
+  if (
+    keyType === "ssh-ed25519" ||
+    keyType === "sk-ssh-ed25519@openssh.com"
+  ) {
+    return null;
+  }
+  if (keyType === "ssh-rsa") {
+    return "This RSA key still works. For a new key, run ssh-keygen -t ed25519. A hardware key (sk-ssh-ed25519) is fine too.";
+  }
+  if (
+    keyType.startsWith("ecdsa-") ||
+    keyType.startsWith("sk-ecdsa-")
+  ) {
+    return "This ECDSA key still works. For a new key, run ssh-keygen -t ed25519.";
+  }
+  return null;
 }
 
 export function sshKeyFingerprintHint(publicKey: string): string {

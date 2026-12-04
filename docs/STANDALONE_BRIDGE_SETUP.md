@@ -69,8 +69,12 @@ In `/etc/ssh/sshd_config` add:
 
 ```
 AllowUsers git-nostr
+PasswordAuthentication no
+KbdInteractiveAuthentication no
 PermitUserEnvironment yes
 ```
+
+Password login has to stay off. The git-only limit is the `command=` option on each public-key line; a password would open a shell. Leave `KexAlgorithms` unset so OpenSSH keeps its hybrid post-quantum exchange (NTRU on 9.x, ML-KEM plus X25519 on OpenSSH 10).
 
 The bridge will automatically rewrite `~git-nostr/.ssh/authorized_keys` based on Nostr events.
 

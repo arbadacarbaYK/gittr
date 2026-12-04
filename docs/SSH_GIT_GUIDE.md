@@ -356,6 +356,17 @@ NIP-34-style clone URLs use **npub**. On disk the bridge stores **hex** and shou
 - Check if your network/firewall blocks port 22
 - Try HTTPS clone instead: `git clone https://git.gittr.space/<owner-identifier>/<repo-name>.git` (public repos only without auth; private repos need SSH or Nostr auth headers — see [NIPS_AND_EVENT_KINDS.md](NIPS_AND_EVENT_KINDS.md))
 
+## What the SSH connection actually uses
+
+Checked on the live git host in December 2026:
+
+- **Key exchange** is already hybrid post-quantum: `sntrup761x25519-sha512` (NTRU Prime plus X25519). That is what OpenSSH 9.6 on Ubuntu 24.04 offers. OpenSSH 10 prefers `mlkem768x25519-sha256` (NIST ML-KEM-768 plus X25519) when both sides have it. Your laptop can have 10 and still talk to this host; it falls back to the NTRU hybrid, which is still post-quantum. Do not “fix” that by pinning an old Diffie-Hellman list.
+- **Host key** is Ed25519. SHA-1 host keys and SHA-1 `ssh-rsa` signatures are not offered.
+- **Your key** should be Ed25519 (`ssh-keygen -t ed25519`) or a hardware key (`sk-ssh-ed25519`). RSA and ECDSA keys already on the account keep working. DSA (`ssh-dss`) is rejected. RSA and ECDSA signatures are the ones NIST plans to retire after 2030; there is no “decrypt old sessions later” problem for signatures, which is why new keys are the priority, not ripping out existing ones.
+- **Password login is off** for this host. `git` / `git-nostr` are locked accounts on glibc (Ubuntu), so the November 2026 Alpine/musl OpenSSH password bypass (SSHole, CVE-2026-123158) does not apply here. Password login stays off anyway, because those accounts have a real shell and the git-only limit lives on the public-key line.
+- **gittr-mcp does not open SSH.** Agents use HTTPS. Nothing in the MCP has to change for these SSH incidents.
+- **Java4Shell** (CVE-2026-114938, November 2026, often mentioned next to the older Log4Shell / “java2shell” names) is a bug in Java’s Base64 decoder. The git host does not run Java. The only Java in this repo is the Android APK build on GitHub, which must use a current Temurin 17 (17.0.21.1 or newer) or 21.
+
 ## Security Notes
 
 ### ✅ What's Safe

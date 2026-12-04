@@ -75,10 +75,10 @@ Edit the config file at `~/.config/git-nostr/git-nostr-cli.json`. The file shoul
 ```
 
 You need to publish your public ssh key to the nostr relays to be able to interact with the git-nostr-bridge docker container.
-You may need to replace id_rsa.pub with the correct public key file.
+Use an Ed25519 public key (`ssh-keygen -t ed25519`). RSA and ECDSA keys still work. DSA keys are rejected.
 
 ```bash
-./bin/gn ssh-key add ~/.ssh/id_rsa.pub
+./bin/gn ssh-key add ~/.ssh/id_ed25519.pub
 ```
 
 Create repository and clone it. Replace `<publickey>` with the hex representation of your public key. If you are using a nip05 capable public key you can use the nip05 identifier instead.

@@ -21,6 +21,8 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # Java4Shell (CVE-2026-114938) is fixed in Temurin 17.0.21.1+ and 21.0.13.1+.
+          # "17" selects the current Temurin 17, which is past that fix. Do not pin an older 17.
           java-version: "17"
 
       - name: Android SDK platform 35
