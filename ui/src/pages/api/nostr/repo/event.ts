@@ -1,4 +1,7 @@
 import { handleOptionsRequest, setCorsHeaders } from "@/lib/api/cors";
+import { invalidateProfileReposCache } from "@/lib/nostr/profile-repos-cache";
+import { republishEventToRelays } from "@/lib/nostr/republish-event-to-relays";
+import { invalidateRecentReposCache } from "@/lib/stats/recent-repos-cache";
 
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -62,6 +65,29 @@ export default async function handler(
   const bridgeHost = process.env.BRIDGE_HTTP_HOST || "localhost";
   const bridgeUrl = `http://${bridgeHost}:${bridgePort}/api/event`;
 
+  const relayWrite = republishEventToRelays(event);
+  const relaySummary = async () => {
+    const relays = await relayWrite;
+    const accepted = relays.filter((row) => row.ok).map((row) => row.url);
+    const rejected = relays.filter((row) => !row.ok);
+    if (rejected.length > 0) {
+      console.warn(
+        `[Bridge Event API] Relay write rejected for ${String(event.id).slice(0, 16)}...`,
+        rejected.map((row) => `${row.url} ${row.message}`).join("; ")
+      );
+    }
+    if (
+      accepted.length > 0 &&
+      (event.kind === 30617 || event.kind === 30618)
+    ) {
+      invalidateRecentReposCache();
+      if (typeof event.pubkey === "string") {
+        invalidateProfileReposCache(event.pubkey);
+      }
+    }
+    return { relays, acceptedRelays: accepted };
+  };
+
   try {
     const response = await fetch(bridgeUrl, {
       method: "POST",
@@ -76,28 +102,32 @@ export default async function handler(
       console.error(
         `❌ [Bridge Event API] Bridge returned error: ${response.status} ${errorText}`
       );
+      const published = await relaySummary();
       return res.status(response.status).json({
         error: `Bridge error: ${errorText}`,
         status: response.status,
+        ...published,
       });
     }
 
     const result = await response.json();
+    const published = await relaySummary();
     console.log(
-      `✅ [Bridge Event API] Event sent to bridge: ${event.id.slice(0, 16)}...`
+      `✅ [Bridge Event API] Event sent to bridge: ${event.id.slice(0, 16)}... relays ok=${published.acceptedRelays.length}`
     );
-    return res.status(200).json(result);
+    return res.status(200).json({ ...result, ...published });
   } catch (error: any) {
     console.error(
       `❌ [Bridge Event API] Failed to send event to bridge:`,
       error
     );
-    // Don't fail the request - event was published to relays, bridge will get it eventually
+    const published = await relaySummary();
     return res.status(200).json({
       status: "relay_only",
       message:
-        "Event published to relays, bridge will receive it via relay subscription",
+        "The git bridge did not take the event. Relays were still asked to store it.",
       error: error?.message || "Bridge not available",
+      ...published,
     });
   }
 }

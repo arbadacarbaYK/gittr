@@ -4,6 +4,7 @@ import {
   enrichNetworkProfileRepos,
   mergeProfileRepoFields,
   mergeProfileRepoList,
+  pickNewerRepoRow,
   preferRepoDisplayName,
   profileRepoCountLabel,
   profileRepoDisplayRole,
@@ -41,6 +42,27 @@ describe("mergeProfileRepoFields", () => {
     expect(merged.userRole).toBe("owner");
     expect(merged.name).toBe("Nostr Protocol");
     expect(merged.lastNostrEventCreatedAt).toBe(200);
+  });
+});
+
+describe("pickNewerRepoRow", () => {
+  it("keeps today's announcement when the other copy has a newer createdAt from an old event", () => {
+    const today = {
+      repo: "gittr-mcp",
+      lastNostrEventCreatedAt: 1_796_382_462,
+      createdAt: 1_700_000_000_000,
+    };
+    const staleRelay = {
+      repo: "gittr-mcp",
+      lastNostrEventCreatedAt: 1_764_450_191,
+      createdAt: 1_796_000_000_000,
+    };
+    expect(pickNewerRepoRow(staleRelay, today).lastNostrEventCreatedAt).toBe(
+      1_796_382_462
+    );
+    expect(pickNewerRepoRow(today, staleRelay).lastNostrEventCreatedAt).toBe(
+      1_796_382_462
+    );
   });
 });
 

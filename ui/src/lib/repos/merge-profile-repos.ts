@@ -99,16 +99,40 @@ export function profileRepoDisplayRole(
   return undefined;
 }
 
+/** Announcement time in seconds. A millisecond value stored by mistake is scaled down. */
+export function repoAnnouncementSeconds(r: {
+  lastNostrEventCreatedAt?: number;
+} | null | undefined): number {
+  const n = Number(r?.lastNostrEventCreatedAt);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (n > 1e12) return Math.floor(n / 1000);
+  return Math.floor(n);
+}
+
 export function profileRepoLatestMs(r: {
   lastNostrEventCreatedAt?: number;
   updatedAt?: number;
   createdAt?: number;
   lastActivity?: number;
 }): number {
-  if (r.lastNostrEventCreatedAt != null) {
-    return r.lastNostrEventCreatedAt * 1000;
-  }
+  const announced = repoAnnouncementSeconds(r);
+  if (announced > 0) return announced * 1000;
   return r.updatedAt || r.createdAt || r.lastActivity || 0;
+}
+
+/**
+ * Two copies of the same repo (local push vs an older relay row).
+ * The newer announcement wins. createdAt is only a tie-break, because the
+ * profile API sets createdAt from an old event and that used to replace
+ * today's push.
+ */
+export function pickNewerRepoRow<
+  T extends { lastNostrEventCreatedAt?: number; createdAt?: number }
+>(a: T, b: T): T {
+  const aSec = repoAnnouncementSeconds(a);
+  const bSec = repoAnnouncementSeconds(b);
+  if (aSec !== bSec) return aSec > bSec ? a : b;
+  return (Number(a.createdAt) || 0) >= (Number(b.createdAt) || 0) ? a : b;
 }
 
 function nonEmptyString(v: unknown): string | undefined {
@@ -205,8 +229,14 @@ export function mergeProfileRepoFields(base: any, other: any): any {
       Math.max(Number(base.updatedAt) || 0, Number(other.updatedAt) || 0) ||
       base.updatedAt ||
       other.updatedAt,
-    lastNostrEventCreatedAt:
-      base.lastNostrEventCreatedAt ?? other.lastNostrEventCreatedAt,
+    lastNostrEventCreatedAt: (() => {
+      const a = repoAnnouncementSeconds(base);
+      const b = repoAnnouncementSeconds(other);
+      if (a === 0 && b === 0) {
+        return base.lastNostrEventCreatedAt ?? other.lastNostrEventCreatedAt;
+      }
+      return Math.max(a, b);
+    })(),
     ...(base.lastNostrEventId ||
     other.lastNostrEventId ||
     base.syncedFromNostr ||

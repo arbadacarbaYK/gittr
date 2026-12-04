@@ -49,7 +49,11 @@ import {
   clearDeletedRepoTombstonesForOwner,
   isDeletedRepoTombstoned,
 } from "@/lib/repos/deleted-repo-tombstones";
-import { mergeProfileRepoList } from "@/lib/repos/merge-profile-repos";
+import {
+  mergeProfileRepoList,
+  pickNewerRepoRow,
+  repoAnnouncementSeconds,
+} from "@/lib/repos/merge-profile-repos";
 import { repoCardDescriptionText } from "@/lib/repos/repo-about-text";
 import {
   type StoredRepo,
@@ -3624,6 +3628,12 @@ export default function RepositoriesPage() {
                     lastNostrEventId:
                       nostrVersion.lastNostrEventId ||
                       localVersion.lastNostrEventId,
+                    lastNostrEventCreatedAt: Math.max(
+                      repoAnnouncementSeconds(localVersion),
+                      repoAnnouncementSeconds(nostrVersion)
+                    ) ||
+                      nostrVersion.lastNostrEventCreatedAt ||
+                      localVersion.lastNostrEventCreatedAt,
                     // Preserve local status if it has unpushed edits
                     status:
                       localVersion.hasUnpushedEdits ||
@@ -3637,10 +3647,7 @@ export default function RepositoriesPage() {
 
                   dedupeMap.set(key, merged);
                 } else {
-                  // Both are same type, keep the most recent one
-                  if ((r.createdAt || 0) > (existing.createdAt || 0)) {
-                    dedupeMap.set(key, r);
-                  }
+                  dedupeMap.set(key, pickNewerRepoRow(r, existing));
                 }
               }
             });

@@ -10,6 +10,11 @@ import {
   profileRepoRowsFromAccumulator,
 } from "@/lib/nostr/profile-repos-merge";
 import {
+  profileReposCacheGeneration,
+  readProfileReposCache,
+  writeProfileReposCache,
+} from "@/lib/nostr/profile-repos-cache";
+import {
   PROFILE_REPOS_RELAYS,
   withRelayPoolSubscribe,
 } from "@/lib/nostr/server-relay-subscribe";
@@ -28,37 +33,14 @@ const PROFILE_REPOS_OK_TTL_MS = 20_000;
 /** A timed-out scan is still shown, so the next click does not start another walk. */
 const PROFILE_REPOS_TIMEOUT_TTL_MS = 60_000;
 const PROFILE_REPOS_STALE_TTL_MS = 5 * 60_000;
-const PROFILE_REPOS_CACHE_MAX = 80;
-
 type ProfileReposScan = {
   repos: ProfileRepoRow[];
   finishedByTimeout: boolean;
 };
 
-type ProfileReposCacheEntry = {
-  at: number;
-  repos: ProfileRepoRow[];
-  complete: boolean;
-};
-
-const profileReposOkCache = new Map<string, ProfileReposCacheEntry>();
 const profileReposInflight = new Map<string, Promise<ProfileReposScan>>();
 /** Relay walks run one at a time so a crawl cannot pin the whole site. */
 let profileReposScanTail: Promise<unknown> = Promise.resolve();
-
-function rememberProfileRepos(
-  ownerHex: string,
-  repos: ProfileRepoRow[],
-  complete: boolean
-) {
-  profileReposOkCache.delete(ownerHex);
-  profileReposOkCache.set(ownerHex, { at: Date.now(), repos, complete });
-  while (profileReposOkCache.size > PROFILE_REPOS_CACHE_MAX) {
-    const oldest = profileReposOkCache.keys().next().value;
-    if (!oldest) break;
-    profileReposOkCache.delete(oldest);
-  }
-}
 
 async function resolveOwnerHex(
   input: string
@@ -83,14 +65,16 @@ async function resolveOwnerHex(
 function startProfileReposScan(ownerHex: string): Promise<ProfileReposScan> {
   const existing = profileReposInflight.get(ownerHex);
   if (existing) return existing;
+  const seenGeneration = profileReposCacheGeneration(ownerHex);
   const job = profileReposScanTail
     .catch(() => undefined)
     .then(() => loadProfileRepos(ownerHex))
     .then((result) => {
-      rememberProfileRepos(
+      writeProfileReposCache(
         ownerHex,
         result.repos,
-        !result.finishedByTimeout && result.repos.length > 0
+        !result.finishedByTimeout && result.repos.length > 0,
+        seenGeneration
       );
       return result;
     })
@@ -121,7 +105,11 @@ export default async function handler(
   }
   const ownerHex = resolved.hex;
 
-  const cached = profileReposOkCache.get(ownerHex);
+  const cached = readProfileReposCache(ownerHex) as {
+    at: number;
+    repos: ProfileRepoRow[];
+    complete: boolean;
+  } | null;
   const age = cached ? Date.now() - cached.at : Number.POSITIVE_INFINITY;
   const usable =
     !!cached &&

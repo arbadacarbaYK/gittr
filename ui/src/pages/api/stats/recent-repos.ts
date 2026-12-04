@@ -6,11 +6,15 @@ import {
   type PlatformRecentRepo,
   getLiveRecentReposFromNostr,
 } from "@/lib/stats";
+import {
+  readRecentReposCache,
+  recentReposCacheGeneration,
+  writeRecentReposCache,
+} from "@/lib/stats/recent-repos-cache";
 
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const CACHE_MS = 45_000;
-let cache: { at: number; repos: PlatformRecentRepo[] } | null = null;
 let inflight: Promise<PlatformRecentRepo[]> | null = null;
 
 function sendRepos(
@@ -28,11 +32,12 @@ function sendRepos(
 
 function refreshRecentRepos(): Promise<PlatformRecentRepo[]> {
   if (inflight) return inflight;
+  const seenGeneration = recentReposCacheGeneration();
   inflight = withRelayPoolSubscribe(PROFILE_REPOS_RELAYS, (subscribe) =>
     getLiveRecentReposFromNostr(subscribe, PROFILE_REPOS_RELAYS, 12)
   )
     .then((repos) => {
-      if (repos.length > 0) cache = { at: Date.now(), repos };
+      writeRecentReposCache(repos, seenGeneration);
       return repos;
     })
     .finally(() => {
@@ -53,6 +58,7 @@ export default async function handler(
   }
 
   const now = Date.now();
+  const cache = readRecentReposCache();
   if (cache?.repos.length) {
     if (now - cache.at >= CACHE_MS) void refreshRecentRepos();
     return sendRepos(res, cache.repos, true);
@@ -63,7 +69,8 @@ export default async function handler(
     return sendRepos(res, repos, false);
   } catch (e) {
     console.error("[recent-repos]", e);
-    if (cache?.repos.length) return sendRepos(res, cache.repos, true);
+    const stale = readRecentReposCache();
+    if (stale?.repos.length) return sendRepos(res, stale.repos, true);
     return res
       .status(500)
       .json({ error: "Failed to load recent repositories" });

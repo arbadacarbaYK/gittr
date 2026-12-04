@@ -34,6 +34,7 @@ import {
 import { normalizeGithubSourceUrl } from "../utils/normalize-github-source-url";
 import { setRepoStatus } from "../utils/repo-status";
 
+import { describeRelayWrite } from "./republish-event-to-relays";
 import {
   KIND_REPOSITORY,
   KIND_REPOSITORY_NIP34,
@@ -2866,7 +2867,7 @@ export async function pushRepoToNostr(
             `✅ [Push Repo] Event sent directly to bridge:`,
             bridgeResult
           );
-          onProgress?.("✅ Bridge received event - processing immediately!");
+          onProgress?.(describeRelayWrite(bridgeResult));
         } else {
           console.warn(
             `⚠️ [Push Repo] Bridge API returned ${bridgeResponse.status} - bridge will receive via relay subscription`
@@ -3759,9 +3760,7 @@ export async function pushRepoToNostr(
               `✅ [Push Repo] State event sent directly to bridge:`,
               bridgeResult
             );
-            onProgress?.(
-              "✅ Bridge received state event - processing commits immediately!"
-            );
+            onProgress?.(describeRelayWrite(bridgeResult));
           } else {
             console.warn(
               `⚠️ [Push Repo] Bridge API returned ${bridgeResponse.status} for state event - bridge will receive via relay subscription`
