@@ -45,7 +45,7 @@ export async function pushPrRef({
     };
 
     if (pubkey && signer) {
-      const authHeaders = await getBridgeAuthHeaders(pubkey, signer);
+      const authHeaders = await getBridgeAuthHeaders(pubkey, signer, repo);
       const authorization = authHeaders.get("Authorization");
       const authEvent = authHeaders.get("X-Nostr-Auth-Event");
       if (authorization) headers["Authorization"] = authorization;

@@ -36,6 +36,10 @@ import { setRepoStatus } from "../utils/repo-status";
 
 import { describeRelayWrite } from "./republish-event-to-relays";
 import {
+  gitRepositorySignerLabel,
+  repositoryStateSignerLabel,
+} from "./signer-event-label";
+import {
   KIND_REPOSITORY,
   KIND_REPOSITORY_NIP34,
   createRepositoryEvent,
@@ -2173,8 +2177,10 @@ export async function pushRepoToNostr(
       const signerPubkey = await getSignerPublicKey();
 
       // NIP-34: Build tags array with required metadata
+      const announcementLabel = gitRepositorySignerLabel(actualRepositoryName);
       const nip34Tags: string[][] = [
         ["d", actualRepositoryName], // NIP-34: Use repo name only (not entity/repo)
+        ["alt", announcementLabel],
       ];
 
       // NIP-34: Add name tag
@@ -2514,14 +2520,13 @@ export async function pushRepoToNostr(
         });
       }
 
-      // NIP-34: Content field MUST be empty per spec
-      // All metadata goes in tags, not in content
-      // Bridge compatibility: We still send metadata to bridge via /api/nostr/repo/event endpoint
+      // Tags hold the NIP-34 metadata. content/alt name the repo so Amber
+      // does not show a blank event while you sign.
       repoEvent = {
         kind: KIND_REPOSITORY_NIP34, // NIP-34: Use kind 30617
         created_at: Math.floor(Date.now() / 1000),
         tags: nip34Tags,
-        content: "", // NIP-34: Content MUST be empty - all metadata in tags
+        content: announcementLabel,
         pubkey: signerPubkey,
         id: "",
         sig: "",
@@ -3444,7 +3449,11 @@ export async function pushRepoToNostr(
         // Create unsigned state event
         // Per NIP-34: ref path is the tag name, commit-id is the tag value
         // Format: ["refs/heads/main", "commit-id"]
-        const stateTags: string[][] = [["d", actualRepositoryName]];
+        const stateLabel = repositoryStateSignerLabel(actualRepositoryName);
+        const stateTags: string[][] = [
+          ["d", actualRepositoryName],
+          ["alt", stateLabel],
+        ];
 
         // Add refs as tags (ref path is tag name, commit is value)
         refs.forEach((r) => {
@@ -3473,7 +3482,7 @@ export async function pushRepoToNostr(
           kind: KIND_REPOSITORY_STATE,
           created_at: Math.floor(Date.now() / 1000),
           tags: stateTags,
-          content: "", // NIP-34: state event content is empty
+          content: stateLabel,
           pubkey: signerPubkey,
           id: "",
           sig: "",
@@ -3499,10 +3508,7 @@ export async function pushRepoToNostr(
         // NOTE: State event content is empty per NIP-34 spec (kind 30618)
         // The event data is in the tags (refs, HEAD, etc.), not in content
         // This is correct per spec: https://github.com/nostr-protocol/nips/blob/master/34.md#repository-state-announcements
-        onProgress?.("📝 Signing repository state event (kind 30618)...");
-        onProgress?.(
-          "   Note: Content is empty per NIP-34 spec - data is in tags (refs, branches, commits)"
-        );
+        onProgress?.(`Signing repository state: ${actualRepositoryName}`);
         try {
           // NIP-07 / remote signEvent returns the full signed event object
           const signedStateEvent = await signWithResolved(stateEvent);

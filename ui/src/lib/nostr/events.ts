@@ -8,6 +8,11 @@ import { resolveRepoUpstreamSource } from "@/lib/repos/upstream-precedence";
 import { omitHomeLanRelayUrls } from "@/lib/security/private-network-host";
 import { formatSshKeyContent } from "@/lib/ssh/openssh-public-key";
 
+import {
+  gitRepositorySignerLabel,
+  repositoryStateSignerLabel,
+} from "./signer-event-label";
+
 import { getEventHash, getPublicKey, nip19, signEvent } from "nostr-tools";
 
 // Event kinds (from gitnostr protocol + custom for issues/PRs)
@@ -497,11 +502,17 @@ export function buildUnsignedRepositoryEvent(
     tags.push(["status", "archived"]);
   }
 
-  // NIP-34: Content is normally empty. Soft-delete/archive also set JSON content
-  // so clients that only parse content (and older gittr builds) still hide the repo.
-  let content = "";
+  // Signers show `content` and the `alt` tag, not the `d` tag. Name the repo
+  // there. Tags stay the NIP-34 source of truth. Soft-delete still uses JSON
+  // content so older clients that only parse content keep hiding the repo.
+  const signerLabel = gitRepositorySignerLabel(
+    repoName || repo.repositoryName
+  );
+  tags.push(["alt", signerLabel]);
+  let content = signerLabel;
   if (isDeleted || isArchived) {
     content = JSON.stringify({
+      name: repoName || repo.repositoryName,
       deleted: isDeleted,
       archived: isArchived,
       publicRead: normalizedPublicRead,
@@ -702,8 +713,9 @@ export function createRepositoryStateEvent(
   const headBranch = resolveNip34HeadBranchName(refs, preferredName);
   tags.push(["HEAD", `ref: refs/heads/${headBranch}`]);
 
-  // State event content is empty per NIP-34 spec
-  const content = "";
+  // Amber shows this line. The refs stay in the tags.
+  const content = repositoryStateSignerLabel(repositoryName);
+  tags.push(["alt", content]);
 
   const event = {
     kind: KIND_REPOSITORY_STATE, // NIP-34: Use kind 30618 for state events

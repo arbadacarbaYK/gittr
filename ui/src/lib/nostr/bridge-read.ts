@@ -32,7 +32,11 @@ async function fetchBridgeReadUnmetered(
     if (!signer) return response;
     const pubkey = await signer.getPublicKey();
     if (!pubkey) return response;
-    const authHeaders = await getBridgeAuthHeaders(pubkey, signer.signEvent);
+    const authHeaders = await getBridgeAuthHeaders(
+      pubkey,
+      signer.signEvent,
+      "Read a private gittr repository"
+    );
     const headers = new Headers(init.headers || {});
     authHeaders.forEach((value, key) => headers.set(key, value));
     return await fetch(input, { ...init, headers });

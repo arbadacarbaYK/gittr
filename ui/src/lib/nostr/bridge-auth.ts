@@ -4,11 +4,14 @@
  */
 import { getEventHash } from "nostr-tools";
 
+import { pushAuthSignerLabel } from "./signer-event-label";
+
 const BRIDGE_URL = process.env.NEXT_PUBLIC_BRIDGE_URL || "";
 const AUTH_CACHE_TTL_SECONDS = 240; // Keep below backend 5 minute expiry window
 
 type CachedBridgeAuth = {
   pubkey: string;
+  purpose: string;
   created_at: number;
   header: string;
   /** base64 of the full signed kind-24242 auth event (verifiable server-side) */
@@ -17,12 +20,12 @@ type CachedBridgeAuth = {
 
 const memoryAuthCache = new Map<string, CachedBridgeAuth>();
 
-function getStorageKey(pubkey: string): string {
-  return `gittr_bridge_auth:${pubkey.toLowerCase()}`;
+function getStorageKey(pubkey: string, purpose: string): string {
+  return `gittr_bridge_auth:${pubkey.toLowerCase()}:${purpose}`;
 }
 
-function readCachedAuth(pubkey: string): CachedBridgeAuth | null {
-  const key = pubkey.toLowerCase();
+function readCachedAuth(pubkey: string, purpose: string): CachedBridgeAuth | null {
+  const key = `${pubkey.toLowerCase()}:${purpose}`;
   const now = Math.floor(Date.now() / 1000);
   const cached = memoryAuthCache.get(key);
   if (cached && now - cached.created_at < AUTH_CACHE_TTL_SECONDS) {
@@ -31,12 +34,13 @@ function readCachedAuth(pubkey: string): CachedBridgeAuth | null {
 
   if (typeof window === "undefined") return null;
   try {
-    const raw = sessionStorage.getItem(getStorageKey(key));
+    const raw = sessionStorage.getItem(getStorageKey(pubkey, purpose));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedBridgeAuth;
     if (
       parsed &&
-      parsed.pubkey?.toLowerCase() === key &&
+      parsed.pubkey?.toLowerCase() === pubkey.toLowerCase() &&
+      parsed.purpose === purpose &&
       typeof parsed.created_at === "number" &&
       typeof parsed.header === "string" &&
       now - parsed.created_at < AUTH_CACHE_TTL_SECONDS
@@ -51,11 +55,14 @@ function readCachedAuth(pubkey: string): CachedBridgeAuth | null {
 }
 
 function writeCachedAuth(auth: CachedBridgeAuth): void {
-  const key = auth.pubkey.toLowerCase();
+  const key = `${auth.pubkey.toLowerCase()}:${auth.purpose}`;
   memoryAuthCache.set(key, auth);
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(getStorageKey(key), JSON.stringify(auth));
+    sessionStorage.setItem(
+      getStorageKey(auth.pubkey, auth.purpose),
+      JSON.stringify(auth)
+    );
   } catch {
     // Ignore storage quota/access errors
   }
@@ -68,10 +75,15 @@ function writeCachedAuth(auth: CachedBridgeAuth): void {
  */
 export async function getBridgeAuthHeaders(
   pubkey: string,
-  signer: (event: any) => Promise<any>
+  signer: (event: any) => Promise<any>,
+  repoName?: string
 ): Promise<Headers> {
   const normalizedPubkey = pubkey.toLowerCase();
-  const cached = readCachedAuth(normalizedPubkey);
+  const purpose =
+    repoName && repoName.includes(" ")
+      ? repoName
+      : pushAuthSignerLabel(repoName);
+  const cached = readCachedAuth(normalizedPubkey, purpose);
   if (cached?.header) {
     const headers = new Headers({
       Authorization: `Nostr ${cached.header}`,
@@ -97,8 +109,11 @@ export async function getBridgeAuthHeaders(
     pubkey: normalizedPubkey,
     kind: 24242,
     created_at,
-    tags: [["challenge", challenge]],
-    content: "gittr bridge auth",
+    tags: [
+      ["challenge", challenge],
+      ["alt", purpose],
+    ],
+    content: purpose,
   };
 
   // Get the event hash and sign using NIP-07
@@ -127,6 +142,7 @@ export async function getBridgeAuthHeaders(
   const eventHeader = Buffer.from(JSON.stringify(fullEvent)).toString("base64");
   writeCachedAuth({
     pubkey: normalizedPubkey,
+    purpose,
     created_at,
     header: authHeader,
     eventHeader,

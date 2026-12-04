@@ -30,7 +30,11 @@ export async function syncBridgeFromSource(opts: {
    */
   onlyIfSameTips?: boolean;
 }): Promise<SyncFromSourceResult> {
-  const headers = await getBridgeAuthHeaders(opts.pubkey, opts.signer);
+  const headers = await getBridgeAuthHeaders(
+    opts.pubkey,
+    opts.signer,
+    opts.repo
+  );
   headers.set("Content-Type", "application/json");
   if (opts.authEvent) {
     try {

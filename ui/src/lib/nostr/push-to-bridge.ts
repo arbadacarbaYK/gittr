@@ -160,7 +160,7 @@ export async function pushFilesToBridge({
     // Prefer challenge-bound kind 24242 over a reused 30617 announcement.
     let authEventHeader = "";
     if (pubkey && signer) {
-      const authHeaders = await getBridgeAuthHeaders(pubkey, signer);
+      const authHeaders = await getBridgeAuthHeaders(pubkey, signer, repoSlug);
       authorizationHeader = authHeaders.get("Authorization") || "";
       authEventHeader = authHeaders.get("X-Nostr-Auth-Event") || "";
     }
