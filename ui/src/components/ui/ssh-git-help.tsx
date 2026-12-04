@@ -74,15 +74,17 @@ export function SSHGitHelp({
                 button
               </li>
               <li>
-                Paste your public key from{" "}
+                On your computer run{" "}
                 <code className="bg-gray-800 px-1 rounded">
-                  ~/.ssh/id_*.pub
+                  ssh-keygen -t ed25519 -C &quot;gittr&quot;
                 </code>{" "}
-                (create one with{" "}
+                and paste{" "}
                 <code className="bg-gray-800 px-1 rounded">
-                  ssh-keygen -t ed25519
+                  ~/.ssh/id_ed25519.pub
                 </code>
-                ), then approve the Nostr signature in your extension or Amber
+                . An old RSA or ECDSA key still works. DSA keys are refused.
+                git.gittr.space has no password — cancel a password prompt and
+                approve the Nostr signature in your extension or Amber.
               </li>
             </ol>
           </div>

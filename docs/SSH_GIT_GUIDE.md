@@ -34,11 +34,25 @@ The bridge subscribes to kind **52** for repository **owners** and permission ta
 
 ## Quick Start: Set Up SSH Keys
 
-Pick **one** way to publish your public key (all publish kind **52** for the same bridge):
+Make the key on your own computer. gittr never sees the private half.
+
+```bash
+ssh-keygen -t ed25519 -C "gittr"
+```
+
+That writes `~/.ssh/id_ed25519` (keep this) and `~/.ssh/id_ed25519.pub` (this is what you paste). A hardware key (`sk-ssh-ed25519`) is fine too. An RSA or ECDSA key you already use still works. DSA (`ssh-dss`) is refused.
+
+`git.gittr.space` has no password. If a window asks for one, cancel it. Git tried the wrong key. Point it at this one:
+
+```bash
+GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519' git clone git@git.gittr.space:<YOUR_NPUB>/repo-name.git
+```
+
+Pick **one** way to publish the public key (all publish kind **52** for the same bridge):
 
 1. **`gn`** (no UI): `git-nostr-cli` → `./bin/gn ssh-key add ~/.ssh/id_ed25519.pub` — see [bridge SSH guide](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-git-bridge?file=SSH_GIT_GUIDE.md&branch=main)
 2. **Any Nostr client** that can sign kind 52
-3. **gittr.space (optional):** **Settings → SSH Keys** → **Add Key** (paste form opens under the button) → paste `~/.ssh/id_*.pub` → **Add SSH Key**. The page **signs kind 52** with whatever you logged in with: **NIP-07** browser extension, **NIP-46 remote signer** (Amber, bunker, …), or nsec — approve the prompt. Then it publishes to relays and POSTs the event to the bridge so you do not wait. The list loads kind **52** from your relays (not only this browser’s cache). If GitHub is connected, public keys from `api.github.com/users/<you>/keys` are offered as fill-in suggestions. Browser “generate” is disabled (WebCrypto is not OpenSSH format); use `ssh-keygen` locally.
+3. **gittr.space (optional):** **Settings → SSH Keys** → **Add Key** (paste form opens under the button) → paste `~/.ssh/id_ed25519.pub` → **Add SSH Key**. The page **signs kind 52** with whatever you logged in with: **NIP-07** browser extension, **NIP-46 remote signer** (Amber, bunker, …), or nsec — approve the prompt. Then it publishes to relays and POSTs the event to the bridge so you do not wait. The list loads kind **52** from your relays (not only this browser’s cache). If GitHub is connected, public keys from `api.github.com/users/<you>/keys` are offered as fill-in suggestions. Browser “generate” is disabled (WebCrypto is not OpenSSH format); use `ssh-keygen` locally.
 
 **Kind 52 + git relays:** Many git-only relays **reject** bare kind-52 events (“must reference an accepted repository”). Clone auth still works because Settings **POSTs the event to the bridge**. The Settings list also always queries general relays (`relay.damus.io`, `nos.lol`) so keys do not look “missing” when only git relays are configured.
 
@@ -312,11 +326,14 @@ Auth and `git ls-remote` can succeed while `git push` is rejected. The server us
 NIP-34-style clone URLs use **npub**. On disk the bridge stores **hex** and should expose **`npub → hex` symlinks**. A 404 usually means the symlink is missing — not that clients should switch to hex. Operators: `migrate-npub-symlinks` / bridge ensure on announce. “Copy Nostr backup” prefers GitHub/`source` when present.
 
 ### "Permission denied (publickey)"
+
+There is no password to fall back to. This means the public key was not accepted.
+
 - Ensure your SSH key is added in Settings → SSH Keys
 - Check that your private key is in `~/.ssh/` with correct permissions (600)
 - Verify the bridge service has processed your key (may take a few seconds)
 - Force a single key to avoid auth spam:
-  - `GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -i ~/.ssh/<your-key>' git ls-remote git-nostr@git.gittr.space:<owner>/<repo>.git`
+  - `GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519' git ls-remote git-nostr@git.gittr.space:<owner>/<repo>.git`
 - If you see `Too many authentication failures`, your SSH agent likely offered too many keys. Use `IdentitiesOnly=yes` as shown above.
 - If your IP was previously blocked by fail2ban, retry after unban/ban expiry.
 

@@ -68,10 +68,14 @@ In `/etc/ssh/sshd_config` add:
 
 ```
 AllowUsers git-nostr
+PasswordAuthentication no
+KbdInteractiveAuthentication no
 PermitUserEnvironment yes
 ```
 
-The bridge will automatically rewrite `~git-nostr/.ssh/authorized_keys` based on Nostr events.
+Password login stays off. The git-only limit is the `command=` option on each public-key line. Leave `KexAlgorithms` unset so OpenSSH keeps its hybrid post-quantum exchange.
+
+The bridge will automatically rewrite `~git-nostr/.ssh/authorized_keys` based on Nostr events. Users add an Ed25519 public key (`ssh-keygen -t ed25519`). RSA and ECDSA still work. DSA is rejected.
 
 ## 6. REST fast lane (optional)
 

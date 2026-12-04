@@ -73,7 +73,7 @@ They speak the same **[NIP-34](https://github.com/nostr-protocol/nips/blob/maste
 | Day-to-day git | SSH / HTTPS (`git@git.gittr.space:<npub>/repo.git`) | `git clone nostr://<npub>/<repo>` |
 | Where files live | Bare repos on **your** host (e.g. `git.gittr.space`) | On the GRASP / `clone[]` hosts you listed (e.g. `relay.ngit.dev`) |
 | Who may push | SSH keys from Nostr kind **52**, plus HTTPS ACL | Signed kind **30618** (repo state); helper then pushes git over HTTPS |
-| Kind **52** SSH keys | **Yes** → `authorized_keys` | No |
+| Kind **52** SSH keys | **Yes** → `authorized_keys`. New keys are Ed25519. No password login. | No |
 | Lightning paywall on `git push` | **Yes** (`push_cost_sats`) | No |
 | Watches relays and creates/deletes mirrors | **Yes** | No (it is not a server) |
 | `nostr://` remotes | Interop — install ngit’s helper if you want them | **Native** |

@@ -2480,9 +2480,16 @@ export default function HelpPage() {
                   <strong>Optional UI:</strong> Settings → SSH Keys → Add Key
                   (paste form under the button). Kind 52 is signed with NIP-07,
                   Amber / NIP-46 (bunker), or nsec — approve the prompt.
-                  In-browser generate is off; use{" "}
-                  <code className="bg-gray-800 px-1 rounded">ssh-keygen</code>
-                  locally.
+                  In-browser generate is off. On your computer:{" "}
+                  <code className="bg-gray-800 px-1 rounded">
+                    ssh-keygen -t ed25519 -C &quot;gittr&quot;
+                  </code>
+                  , then paste{" "}
+                  <code className="bg-gray-800 px-1 rounded">
+                    ~/.ssh/id_ed25519.pub
+                  </code>
+                  . An old RSA or ECDSA key still works. DSA is refused.
+                  git.gittr.space has no password.
                 </li>
                 <li>
                   <strong>CLI, no UI:</strong>{" "}

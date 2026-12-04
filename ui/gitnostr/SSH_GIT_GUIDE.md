@@ -23,10 +23,8 @@ Keys are **Nostr events (kind 52)**. The bridge watches relays and rewrites `~gi
 cd gittr-git-bridge
 make git-nostr-cli
 
-# Publish your SSH public key to Nostr
+# Publish the Ed25519 public key. Make it with: ssh-keygen -t ed25519 -C "gittr"
 ./bin/gn ssh-key add ~/.ssh/id_ed25519.pub
-# or
-./bin/gn ssh-key add ~/.ssh/id_rsa.pub
 ```
 
 #### Option 2: Any Nostr signer
@@ -35,7 +33,7 @@ Publish a kind **52** event (SSH public key tag) to the same relays the bridge u
 
 #### Option 3: gittr.space
 
-**Settings → SSH Keys** — **Add Key** opens the paste form under the button. Paste a public key from `~/.ssh/id_*.pub` (generate with `ssh-keygen` on your machine; in-browser generate is disabled). The page **signs kind 52** with **NIP-07**, **NIP-46 remote signer (Amber / bunker)**, or nsec — approve the signer prompt — then publishes to relays and POSTs to the bridge. Git-oriented relays may reject bare kind-52 events; the bridge POST still enables SSH. The Settings UI also queries general relays (`relay.damus.io`, `nos.lol`) so the key list does not look empty.
+**Settings → SSH Keys** — **Add Key** opens the paste form under the button. Paste `~/.ssh/id_ed25519.pub` (from `ssh-keygen -t ed25519 -C "gittr"` on your machine; in-browser generate is disabled). An old RSA or ECDSA key still works. DSA is refused. git.gittr.space has no password. The page **signs kind 52** with **NIP-07**, **NIP-46 remote signer (Amber / bunker)**, or nsec — approve the signer prompt — then publishes to relays and POSTs to the bridge. Git-oriented relays may reject bare kind-52 events; the bridge POST still enables SSH. The Settings UI also queries general relays (`relay.damus.io`, `nos.lol`) so the key list does not look empty.
 
 **Important**: KIND_52 is used by this bridge for SSH keys, but NIP-52 defines KIND_52 for Calendar Events. This is a known conflict. Some relays may reject KIND_52 events. If publishing fails, try a different relay (relay.damus.io, nos.lol typically work).
 
@@ -309,11 +307,11 @@ Notes:
 
 ### SSH asks for a password (after you added your key)
 
-gittr does **not** use a shell password for Git over SSH. A password prompt almost always means **public key authentication did not run successfully** (SSH then falls back to password).
+git.gittr.space has no password. Cancel the prompt. The public key was not the one the server accepted (your client may still ask before it gives up).
 
 1. **Confirm you use the right private key** (same machine where you generated or pasted the **public** key into Settings → SSH Keys):
    ```bash
-   GIT_SSH_COMMAND='ssh -v -o IdentitiesOnly=yes -i ~/.ssh/<your-key>' git ls-remote git@git.gittr.space:<your-npub>/<repo>.git
+   GIT_SSH_COMMAND='ssh -v -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519' git ls-remote git@git.gittr.space:<your-npub>/<repo>.git
    ```
    In the `-v` output you should see **Offering public key** and then **Server accepts key** (or similar). If it skips your key, fix the `-i` path or add the key to `ssh-agent`.
 
@@ -328,7 +326,7 @@ gittr does **not** use a shell password for Git over SSH. A password prompt almo
 - Check that your private key is in `~/.ssh/` with correct permissions (600)
 - Verify the bridge service has processed your key (may take a few seconds)
 - Force a single key to avoid auth spam:
-  - `GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -i ~/.ssh/<your-key>' git ls-remote git-nostr@git.gittr.space:<owner>/<repo>.git`
+  - `GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519' git ls-remote git-nostr@git.gittr.space:<owner>/<repo>.git`
 - If you see `Too many authentication failures`, your SSH agent likely offered too many keys. Use `IdentitiesOnly=yes` as shown above.
 - If your IP was previously blocked by fail2ban, retry after unban/ban expiry.
 
