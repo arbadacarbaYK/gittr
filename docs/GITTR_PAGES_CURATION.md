@@ -1,5 +1,7 @@
 # gittr Pages — gateway curation and blocklist
 
+Pages and the website hide **pubkeys** (kind `10000`). The relay’s IP block list is a different thing: those addresses are published as draft NIP-1B kind `31984` reports. See [NIPS_AND_EVENT_KINDS.md](NIPS_AND_EVENT_KINDS.md).
+
 ## Who publishes what?
 
 | Thing | Who signs it | Where it lives |

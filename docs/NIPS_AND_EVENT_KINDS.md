@@ -115,6 +115,12 @@ To keep event behavior consistent with other major NIP-34 clients (including ngi
 - **Interop snippet**: [gittr-helper-tools `nip25-stars-nip51-following`](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-helper-tools?file=snippets/nip25-stars-nip51-following/README.md&branch=main)
 - **Parsing helpers**: `createGitRepositoriesListEvent` / `parseGitRepositoriesListEvent` in `ui/src/lib/nostr/events.ts`.
 
+### Draft NIP-1B: Network abuse reports
+
+- **Purpose**: A server tells other operators which network addresses probed it, so they can look the same network up. Draft: [nips#2548](https://github.com/nostr-protocol/nips/pull/2548).
+- **Event Kind**: `31984` (addressable). The gittr relay (`wss://relay.gittr.space`) signs one event per UTC day and label when root blocks an IP. The event lists the address (`s` tag, searchable by /24 or /64) and a standard label. It does not say the address was blocked. People hidden on Pages and the website stay on the kind `10000` mute list — that list is pubkeys, not IP addresses.
+- **Interop snippet**: [gittr-helper-tools `nip1b-network-abuse`](https://gittr.space/npub1n2ph08n4pqz4d3jk6n2p35p2f4ldhc5g5tu7dhftfpueajf4rpxqfjhzmc/gittr-helper-tools?file=snippets/nip1b-network-abuse/README.md&branch=main)
+
 ### NIP-32: Labeling
 
 - **Purpose**: Post-hoc labeling and metadata overlays
