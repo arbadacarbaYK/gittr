@@ -37,6 +37,7 @@ import {
 import {
   KIND_ISSUE,
   KIND_PULL_REQUEST,
+  KIND_RELAY_LIST,
   KIND_REPOSITORY_NIP34,
   KIND_STATUS_APPLIED,
   KIND_STATUS_CLOSED,
@@ -49,6 +50,11 @@ import {
   nip39PlatformDisplayName,
   nip39PlatformProfileUrl,
 } from "@/lib/nostr/nip39-identities";
+import {
+  absorbProfileOwnerRelayEvent,
+  createProfileOwnerRelayHints,
+  profileOwnerExtraRelays,
+} from "@/lib/nostr/profile-owner-relays";
 import {
   type ProfileRepoAccumulator,
   applyProfileRepoEvent,
@@ -2241,8 +2247,9 @@ export default function EntityPage({
     };
   }, [isPubkey, profileHexForFetch]);
 
-  // Same relay pool as Code-tab file fetch (app defaults + NIP-34 discovery).
-  // The server scan is a 6-relay shortcut and can finish with 0–1 rows.
+  // App relays + NIP-34 discovery, then the author's own relays (30617 `relays`
+  // tag and NIP-65). Discovery alone only has the announcements that were copied
+  // there — the rest stay on the personal git relay.
   useEffect(() => {
     if (!isPubkey || !profileHexForFetch || !subscribe) {
       if (!isPubkey || !profileHexForFetch) {
@@ -2261,11 +2268,58 @@ export default function EntityPage({
       getAllRelays(defaultRelays || [])
     );
     const byKey: ProfileRepoAccumulator = new Map();
+    const ownerHints = createProfileOwnerRelayHints();
+    const dialedOwnerRelays = new Set<string>();
+    const extraUnsubs: Array<() => void> = [];
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
     let lastLogged = 0;
     let paused = false;
     let unsub: (() => void) | void;
     let settle: ReturnType<typeof setTimeout> | null = null;
+
+    let ownerRelayTimer: ReturnType<typeof setTimeout> | null = null;
+    const openOwnerRelays = () => {
+      if (paused) return;
+      const extra = profileOwnerExtraRelays({
+        already: relays,
+        chosen: [...dialedOwnerRelays],
+        hints: ownerHints,
+      });
+      if (extra.length === 0) return;
+      for (const url of extra) dialedOwnerRelays.add(url.toLowerCase());
+      console.log(`[Profile] owner relays: ${extra.join(", ")}`);
+      const stop = subscribe(
+        [
+          {
+            kinds: [KIND_REPOSITORY_NIP34],
+            authors: [hex],
+            limit: 2000,
+          },
+        ],
+        extra,
+        (event) => {
+          if (paused) return;
+          if (String(event.pubkey || "").toLowerCase() !== hex) return;
+          if (isPublisherBlocklisted(event.pubkey)) return;
+          absorbProfileOwnerRelayEvent(ownerHints, event);
+          if (event.kind !== KIND_REPOSITORY_NIP34) return;
+          applyProfileRepoEvent(byKey, event);
+          scheduleFlush();
+          scheduleOwnerRelays();
+        },
+        undefined
+      );
+      if (typeof stop === "function") extraUnsubs.push(stop);
+    };
+    // Wait for the first burst (a 30617 and the kind 10002) before opening
+    // sockets, so a long read-relay list cannot fill the cap first.
+    const scheduleOwnerRelays = () => {
+      if (paused || ownerRelayTimer) return;
+      ownerRelayTimer = setTimeout(() => {
+        ownerRelayTimer = null;
+        openOwnerRelays();
+      }, 700);
+    };
 
     const flush = () => {
       if (paused || profileHexLiveRef.current !== hex) return;
@@ -2277,7 +2331,9 @@ export default function EntityPage({
       if (rows.length !== lastLogged) {
         lastLogged = rows.length;
         console.log(
-          `[Profile] live 30617 catalog: ${rows.length} from ${relays.length} relays`
+          `[Profile] live 30617 catalog: ${rows.length} from ${
+            relays.length + dialedOwnerRelays.size
+          } relays`
         );
       }
     };
@@ -2297,6 +2353,10 @@ export default function EntityPage({
         clearTimeout(flushTimer);
         flushTimer = null;
       }
+      if (ownerRelayTimer) {
+        clearTimeout(ownerRelayTimer);
+        ownerRelayTimer = null;
+      }
       if (settle) {
         clearTimeout(settle);
         settle = null;
@@ -2306,6 +2366,14 @@ export default function EntityPage({
       } catch {
         /* ignore */
       }
+      for (const stop of extraUnsubs) {
+        try {
+          stop();
+        } catch {
+          /* ignore */
+        }
+      }
+      extraUnsubs.length = 0;
     };
 
     unsub = subscribe(
@@ -2315,15 +2383,23 @@ export default function EntityPage({
           authors: [hex],
           limit: 2000,
         },
+        {
+          kinds: [KIND_RELAY_LIST],
+          authors: [hex],
+          limit: 2,
+        },
       ],
       relays,
       (event) => {
         if (paused) return;
-        if (event.kind !== KIND_REPOSITORY_NIP34) return;
         if (String(event.pubkey || "").toLowerCase() !== hex) return;
         if (isPublisherBlocklisted(event.pubkey)) return;
-        applyProfileRepoEvent(byKey, event);
-        scheduleFlush();
+        absorbProfileOwnerRelayEvent(ownerHints, event);
+        if (event.kind === KIND_REPOSITORY_NIP34) {
+          applyProfileRepoEvent(byKey, event);
+          scheduleFlush();
+        }
+        scheduleOwnerRelays();
       },
       undefined
     );
@@ -3659,9 +3735,7 @@ export default function EntityPage({
         </div>
       </div>
 
-      <ProfileZapActivity
-        profileHex={pubkeyForMetadata || fullPubkeyForMeta}
-      />
+      <ProfileZapActivity profileHex={pubkeyForMetadata || fullPubkeyForMeta} />
 
       {/* User Repositories — public for logged-out visitors via profile-repos API */}
       {userRepos.length > 0 ? (

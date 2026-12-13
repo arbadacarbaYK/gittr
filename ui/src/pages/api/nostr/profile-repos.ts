@@ -1,19 +1,25 @@
 import { isPublisherBlocklisted } from "@/lib/moderation/publisher-blocklist";
 import {
+  KIND_RELAY_LIST,
   KIND_REPOSITORY_NIP34,
   KIND_REPOSITORY_STATE,
 } from "@/lib/nostr/events";
+import {
+  absorbProfileOwnerRelayEvent,
+  createProfileOwnerRelayHints,
+  profileOwnerExtraRelays,
+} from "@/lib/nostr/profile-owner-relays";
+import {
+  profileReposCacheGeneration,
+  readProfileReposCache,
+  writeProfileReposCache,
+} from "@/lib/nostr/profile-repos-cache";
 import {
   type ProfileRepoAccumulator,
   type ProfileRepoRow,
   applyProfileRepoEvent,
   profileRepoRowsFromAccumulator,
 } from "@/lib/nostr/profile-repos-merge";
-import {
-  profileReposCacheGeneration,
-  readProfileReposCache,
-  writeProfileReposCache,
-} from "@/lib/nostr/profile-repos-cache";
 import {
   PROFILE_REPOS_RELAYS,
   withRelayPoolSubscribe,
@@ -27,7 +33,10 @@ export type { ProfileRepoRow };
 /** Relays that store full 30617 history can fill a small `limit` with one busy repo. */
 const PROFILE_REPOS_ANNOUNCE_LIMIT = 2000;
 const PROFILE_REPOS_STATE_LIMIT = 500;
-const PROFILE_REPOS_SUBSCRIBE_MS = 15_000;
+/** Discovery set. Owner relays get a second pass so this one can finish. */
+const PROFILE_REPOS_BASE_MS = 12_000;
+/** Personal git relay + NIP-65 outbox. This is where the rest of the repos are. */
+const PROFILE_REPOS_OWNER_MS = 12_000;
 /** Complete scans only. A repo page used to start this relay walk many times at once. */
 const PROFILE_REPOS_OK_TTL_MS = 20_000;
 /** A timed-out scan is still shown, so the next click does not start another walk. */
@@ -113,7 +122,10 @@ export default async function handler(
   const age = cached ? Date.now() - cached.at : Number.POSITIVE_INFINITY;
   const usable =
     !!cached &&
-    age < (cached.complete ? PROFILE_REPOS_STALE_TTL_MS : PROFILE_REPOS_TIMEOUT_TTL_MS);
+    age <
+      (cached.complete
+        ? PROFILE_REPOS_STALE_TTL_MS
+        : PROFILE_REPOS_TIMEOUT_TTL_MS);
   const fresh = !!cached?.complete && age < PROFILE_REPOS_OK_TTL_MS;
 
   res.setHeader("Cache-Control", "private, no-store");
@@ -136,86 +148,140 @@ export default async function handler(
   }
 }
 
+function normRelayUrl(url: string): string {
+  return url.trim().replace(/\/+$/, "").toLowerCase();
+}
+
+type ProfileScanEvent = {
+  id?: string;
+  kind: number;
+  pubkey: string;
+  created_at: number;
+  tags?: string[][];
+  content?: string;
+};
+
+/** True when the wait ended on the timer instead of every named relay EOSE. */
+async function scanProfileRelays(
+  relays: string[],
+  filters: Array<Record<string, unknown>>,
+  onEvent: (event: ProfileScanEvent) => void,
+  timeoutMs: number
+): Promise<boolean> {
+  if (relays.length === 0) return false;
+  let finishedByTimeout = false;
+  await withRelayPoolSubscribe(relays, async (subscribe) => {
+    await new Promise<void>((resolve) => {
+      const eoseRelays = new Set<string>();
+      let done = false;
+
+      const finish = (fromTimeout = false) => {
+        if (done) return;
+        done = true;
+        finishedByTimeout = fromTimeout;
+        try {
+          unsub();
+        } catch {
+          /* ignore */
+        }
+        resolve();
+      };
+
+      const unsub = subscribe(
+        filters,
+        relays,
+        (event) => onEvent(event as ProfileScanEvent),
+        undefined,
+        (relayUrl?: string) => {
+          // Count unique relays, not raw EOSE callbacks (2 filters can fire
+          // twice per relay and used to finish after ~3 of 6 hosts).
+          if (!relayUrl) return;
+          eoseRelays.add(normRelayUrl(relayUrl));
+          const allNamed = relays.every((url) =>
+            eoseRelays.has(normRelayUrl(url))
+          );
+          if (allNamed) setTimeout(() => finish(false), 400);
+        },
+        {}
+      );
+
+      setTimeout(() => finish(true), timeoutMs);
+    });
+  });
+  return finishedByTimeout;
+}
+
 async function loadProfileRepos(ownerHex: string): Promise<ProfileReposScan> {
   const byKey: ProfileRepoAccumulator = new Map();
+  const hints = createProfileOwnerRelayHints();
+  let eventCount = 0;
 
-    let finishedByTimeout = false;
-    let eventCount = 0;
+  const accept = (event: ProfileScanEvent) => {
+    if (isPublisherBlocklisted(event.pubkey)) return;
+    eventCount++;
+    absorbProfileOwnerRelayEvent(hints, event);
+    if (event.kind === KIND_RELAY_LIST) return;
+    applyProfileRepoEvent(byKey, event);
+  };
 
-    await withRelayPoolSubscribe(PROFILE_REPOS_RELAYS, async (subscribe) => {
-      await new Promise<void>((resolve) => {
-        let eoseRelays = new Set<string>();
-        let done = false;
+  const repoFilters = [
+    {
+      kinds: [KIND_REPOSITORY_NIP34],
+      authors: [ownerHex],
+      limit: PROFILE_REPOS_ANNOUNCE_LIMIT,
+    },
+    {
+      kinds: [KIND_REPOSITORY_STATE],
+      authors: [ownerHex],
+      limit: PROFILE_REPOS_STATE_LIMIT,
+    },
+  ];
 
-        const finish = (fromTimeout = false) => {
-          if (done) return;
-          done = true;
-          finishedByTimeout = fromTimeout;
-          try {
-            unsub();
-          } catch {
-            /* ignore */
-          }
-          resolve();
-        };
+  const baseTimedOut = await scanProfileRelays(
+    PROFILE_REPOS_RELAYS,
+    [
+      ...repoFilters,
+      {
+        kinds: [KIND_RELAY_LIST],
+        authors: [ownerHex],
+        limit: 2,
+      },
+    ],
+    accept,
+    PROFILE_REPOS_BASE_MS
+  );
 
-        const upsert = (event: {
-          id?: string;
-          kind: number;
-          pubkey: string;
-          created_at: number;
-          tags?: string[][];
-          content?: string;
-        }) => {
-          if (isPublisherBlocklisted(event.pubkey)) return;
-          eventCount++;
-          applyProfileRepoEvent(byKey, event);
-        };
-
-        const unsub = subscribe(
-          [
-            {
-              kinds: [KIND_REPOSITORY_NIP34],
-              authors: [ownerHex],
-              limit: PROFILE_REPOS_ANNOUNCE_LIMIT,
-            },
-            {
-              kinds: [KIND_REPOSITORY_STATE],
-              authors: [ownerHex],
-              limit: PROFILE_REPOS_STATE_LIMIT,
-            },
-          ],
-          PROFILE_REPOS_RELAYS,
-          (event) => upsert(event),
-          undefined,
-          (relayUrl?: string) => {
-            // Count unique relays, not raw EOSE callbacks (2 filters can fire
-            // twice per relay and used to finish after ~3 of 6 hosts).
-            if (!relayUrl) return;
-            eoseRelays.add(relayUrl);
-            const allNamed = PROFILE_REPOS_RELAYS.every((url) =>
-              eoseRelays.has(url)
-            );
-            if (allNamed) setTimeout(() => finish(false), 400);
-          },
-          {}
-        );
-
-        setTimeout(() => finish(true), PROFILE_REPOS_SUBSCRIBE_MS);
-      });
+  const extra = profileOwnerExtraRelays({
+    already: PROFILE_REPOS_RELAYS,
+    hints,
+  });
+  let ownerTimedOut = false;
+  if (extra.length > 0) {
+    console.info("[profile-repos] owner relays", {
+      ownerHex: ownerHex.slice(0, 8),
+      extra,
     });
+    ownerTimedOut = await scanProfileRelays(
+      extra,
+      repoFilters,
+      accept,
+      PROFILE_REPOS_OWNER_MS
+    );
+  }
 
-    const repos = profileRepoRowsFromAccumulator(byKey);
+  const repos = profileRepoRowsFromAccumulator(byKey);
+  // Discovery EOSE with 4 rows is not "complete" when the owner's relay
+  // still has the rest. Time out only if that second pass did not finish.
+  const finishedByTimeout = extra.length > 0 ? ownerTimedOut : baseTimedOut;
 
-    if (finishedByTimeout) {
-      console.warn("[profile-repos] relay scan timed out", {
-        ownerHex: ownerHex.slice(0, 8),
-        eventCount,
-        unique: repos.length,
-      });
-    }
+  if (finishedByTimeout) {
+    console.warn("[profile-repos] relay scan timed out", {
+      ownerHex: ownerHex.slice(0, 8),
+      eventCount,
+      unique: repos.length,
+      extra,
+    });
+  }
 
-    // A truncated scan (history flood on one relay, discovery relays still
-    // opening) must not be cached as "this person only has 4 repos".
-    return { repos, finishedByTimeout };
+  return { repos, finishedByTimeout };
 }
