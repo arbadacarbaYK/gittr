@@ -13,16 +13,9 @@ const config = {
   distDir: process.env.GITTR_DIST_DIR || ".next",
   reactStrictMode: true,
   // Stale twin of next.config.js — Next loads the .js file. Keep this
-  // typecheck-clean so a future switch does not reintroduce Next 16-removed keys.
+  // aligned so a future switch does not reintroduce removed keys or remote image hosts.
   images: {
     formats: ["image/webp"],
-    domains: ["void.cat"],
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "avatars.githubusercontent.com",
-      },
-    ],
   },
   typescript: {
     ignoreBuildErrors: false,

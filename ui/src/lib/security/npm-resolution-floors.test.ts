@@ -184,20 +184,22 @@ describe("npm resolution floors (Dependencies tab / OSV)", () => {
     expect(mm11.some((v) => v[0] === 7 || v[0] === 10)).toBe(false);
   });
 
-  it("keeps next at the October 2026 security floor", () => {
+  it("keeps next at the December 2026 security floor", () => {
     const declared = pkg.dependencies?.next;
     const eslintNext = pkg.devDependencies?.["eslint-config-next"];
     expect(declared).toBeTruthy();
     expect(eslintNext).toBeTruthy();
-    // 16.4.1 patches GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr, and
-    // CVE-2026-94482. 16.3.8 remains below that range.
-    expect(gte(resolutionFloor(declared!), [16, 4, 1])).toBe(true);
-    expect(gte(resolutionFloor(eslintNext!), [16, 4, 1])).toBe(true);
+    // 16.5.2 patches the Dec 2026 advisories (GHSA-7v27-pfr2-q832,
+    // GHSA-8887-pcm3-cj28, GHSA-88fg-wmqf-r2vf, GHSA-rq6j-fh97-5944,
+    // GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh, GHSA-ccxq-p9j9-rxm5)
+    // as well as earlier 16.3.3 (GHSA-2xp9-vwfh-vxw4) and 16.4.1/16.4.5 floors.
+    expect(gte(resolutionFloor(declared!), [16, 5, 2])).toBe(true);
+    expect(gte(resolutionFloor(eslintNext!), [16, 5, 2])).toBe(true);
 
     const lock = readFileSync(join(uiRoot, "yarn.lock"), "utf8");
     const resolved = lock.match(/^next@[^:\n]+:\n  version "(\d+\.\d+\.\d+)"/m);
     expect(resolved?.[1]).toBeTruthy();
-    expect(gte(resolutionFloor(resolved![1]!), [16, 4, 1])).toBe(true);
+    expect(gte(resolutionFloor(resolved![1]!), [16, 5, 2])).toBe(true);
   });
 
   it("pins every zod copy at the CVE-2023-54404 floor", () => {
