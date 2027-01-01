@@ -258,7 +258,7 @@ function NewRepoPageContent() {
     if (api === "github") {
       const githubToken =
         typeof window !== "undefined"
-          ? localStorage.getItem("gittr_github_token")
+          ? localStorage.getItem("gittr_github_token_v2")
           : null;
       r = await fetch("/api/import", {
         method: "POST",

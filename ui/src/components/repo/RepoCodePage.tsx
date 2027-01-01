@@ -5824,7 +5824,7 @@ export function RepoCodePage() {
       try {
         const githubToken =
           typeof window !== "undefined"
-            ? localStorage.getItem("gittr_github_token")
+            ? localStorage.getItem("gittr_github_token_v2")
             : null;
         let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
           sourceUrl
@@ -12425,7 +12425,7 @@ export function RepoCodePage() {
                                       const githubToken =
                                         typeof window !== "undefined"
                                           ? localStorage.getItem(
-                                              "gittr_github_token"
+                                              "gittr_github_token_v2"
                                             )
                                           : null;
                                       let readmeApiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
@@ -13112,7 +13112,7 @@ export function RepoCodePage() {
                             // Get user's GitHub token for private repos
                             const githubToken =
                               typeof window !== "undefined"
-                                ? localStorage.getItem("gittr_github_token")
+                                ? localStorage.getItem("gittr_github_token_v2")
                                 : null;
                             let readmeApiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
                               sourceUrlToPreserve
@@ -13703,7 +13703,7 @@ export function RepoCodePage() {
         if (sourceUrl && preferUpstreamReadme) {
           const githubToken =
             typeof window !== "undefined"
-              ? localStorage.getItem("gittr_github_token")
+              ? localStorage.getItem("gittr_github_token_v2")
               : null;
           for (const branch of branchesToTry) {
             let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
@@ -13947,7 +13947,7 @@ export function RepoCodePage() {
         if (sourceUrl && !preferUpstreamReadme) {
           const githubToken =
             typeof window !== "undefined"
-              ? localStorage.getItem("gittr_github_token")
+              ? localStorage.getItem("gittr_github_token_v2")
               : null;
           for (const branch of branchesToTry) {
             let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
@@ -15362,7 +15362,7 @@ export function RepoCodePage() {
             )}`;
             const githubToken =
               typeof window !== "undefined"
-                ? localStorage.getItem("gittr_github_token")
+                ? localStorage.getItem("gittr_github_token_v2")
                 : null;
             if (githubToken) {
               apiUrl += `&githubToken=${encodeURIComponent(githubToken)}`;
@@ -15951,7 +15951,7 @@ export function RepoCodePage() {
               // Get user's GitHub token for private repos
               const githubToken =
                 typeof window !== "undefined"
-                  ? localStorage.getItem("gittr_github_token")
+                  ? localStorage.getItem("gittr_github_token_v2")
                   : null;
               let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
                 sourceUrlForFetch
@@ -16055,7 +16055,7 @@ export function RepoCodePage() {
         // Get user's GitHub token for private repos
         const githubToken =
           typeof window !== "undefined"
-            ? localStorage.getItem("gittr_github_token")
+            ? localStorage.getItem("gittr_github_token_v2")
             : null;
         let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
           sourceUrlForPriorityFetch
@@ -16344,7 +16344,7 @@ export function RepoCodePage() {
                 )}`;
                 const githubToken =
                   typeof window !== "undefined"
-                    ? localStorage.getItem("gittr_github_token")
+                    ? localStorage.getItem("gittr_github_token_v2")
                     : null;
                 if (githubToken && remoteUrl.includes("github.com")) {
                   api += `&githubToken=${encodeURIComponent(githubToken)}`;
@@ -16652,7 +16652,7 @@ export function RepoCodePage() {
             // Get user's GitHub token for private repos
             const githubToken =
               typeof window !== "undefined"
-                ? localStorage.getItem("gittr_github_token")
+                ? localStorage.getItem("gittr_github_token_v2")
                 : null;
             let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
               sourceUrl
@@ -16765,7 +16765,7 @@ export function RepoCodePage() {
             // Get user's GitHub token for private repos (also works for GitLab if needed)
             const githubToken =
               typeof window !== "undefined"
-                ? localStorage.getItem("gittr_github_token")
+                ? localStorage.getItem("gittr_github_token_v2")
                 : null;
             let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
               sourceUrl
@@ -16823,7 +16823,7 @@ export function RepoCodePage() {
             // Get user's GitHub token for private repos (Codeberg doesn't need it but keep consistent)
             const githubToken =
               typeof window !== "undefined"
-                ? localStorage.getItem("gittr_github_token")
+                ? localStorage.getItem("gittr_github_token_v2")
                 : null;
             let apiUrl = `/api/git/file-content?sourceUrl=${encodeURIComponent(
               sourceUrl
@@ -16888,7 +16888,7 @@ export function RepoCodePage() {
             )}`;
             const githubToken =
               typeof window !== "undefined"
-                ? localStorage.getItem("gittr_github_token")
+                ? localStorage.getItem("gittr_github_token_v2")
                 : null;
             if (githubToken) {
               apiUrl += `&githubToken=${encodeURIComponent(githubToken)}`;
@@ -18513,7 +18513,7 @@ export function RepoCodePage() {
     // Check if user has GitHub OAuth but isn't recognized as maintainer
     const hasGithubAuth =
       typeof window !== "undefined" &&
-      localStorage.getItem("gittr_github_token");
+      localStorage.getItem("gittr_github_token_v2");
     const repoDataAny = repoData as any;
     const hasContributors =
       repoData.contributors && repoData.contributors.length > 0;
@@ -21561,7 +21561,7 @@ export function RepoCodePage() {
                                     // Include GitHub token only for GitHub imports.
                                     const githubToken =
                                       localStorage.getItem(
-                                        "gittr_github_token"
+                                        "gittr_github_token_v2"
                                       );
                                     const sourceHost = (() => {
                                       try {

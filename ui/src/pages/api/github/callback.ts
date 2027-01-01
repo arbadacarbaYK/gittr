@@ -336,7 +336,7 @@ export default async function handler(
     (function() {
       setTimeout(() => {
         try {
-          localStorage.setItem("gittr_github_token", ${safeJsonForInlineScript(
+          localStorage.setItem("gittr_github_token_v2", ${safeJsonForInlineScript(
             accessToken
           )});
           localStorage.setItem("gittr_github_profile", JSON.stringify({

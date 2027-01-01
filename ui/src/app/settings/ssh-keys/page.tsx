@@ -310,7 +310,7 @@ export default function SSHKeysPage() {
         window.history.replaceState({}, "", window.location.pathname);
       }
 
-      const githubToken = localStorage.getItem("gittr_github_token");
+      const githubToken = localStorage.getItem("gittr_github_token_v2");
       const githubProfile = localStorage.getItem("gittr_github_profile");
 
       if (githubToken && githubProfile) {
@@ -344,7 +344,7 @@ export default function SSHKeysPage() {
 
     // Listen for storage events (when localStorage changes in another tab/window)
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "gittr_github_token" || e.key === "gittr_github_profile") {
+      if (e.key === "gittr_github_token_v2" || e.key === "gittr_github_profile") {
         console.log(
           "[SSH Keys] GitHub token storage changed, re-checking status"
         );
@@ -366,7 +366,7 @@ export default function SSHKeysPage() {
     let pollInterval: NodeJS.Timeout | null = null;
     if (githubConnectingRef.current) {
       pollInterval = setInterval(() => {
-        const token = localStorage.getItem("gittr_github_token");
+        const token = localStorage.getItem("gittr_github_token_v2");
         if (token && githubConnectingRef.current) {
           console.log(
             "[SSH Keys] Token found in localStorage during connection, updating status"
@@ -498,7 +498,7 @@ export default function SSHKeysPage() {
       }
 
       if (success && accessToken && githubUsername) {
-        localStorage.setItem("gittr_github_token", accessToken);
+        localStorage.setItem("gittr_github_token_v2", accessToken);
         localStorage.setItem(
           "gittr_github_profile",
           JSON.stringify({
@@ -1110,7 +1110,7 @@ export default function SSHKeysPage() {
             <Button
               variant="outline"
               onClick={() => {
-                localStorage.removeItem("gittr_github_token");
+                localStorage.removeItem("gittr_github_token_v2");
                 localStorage.removeItem("gittr_github_profile");
                 setGithubConnected(false);
                 setGithubUsername(null);

@@ -8,6 +8,7 @@ import {
   useKeyboardShortcuts,
 } from "@/components/ui/keyboard-shortcuts";
 import { SiteFooter } from "@/components/ui/site-footer";
+import { revokeLegacyGitHubTokenIfPresent } from "@/lib/github/oauth-storage";
 import { migrateEntityToPubkey } from "@/lib/migrations/migrate-entity-to-pubkey";
 import { migrateEntityUser } from "@/lib/migrations/migrate-entity-user";
 import { migrateRepoName } from "@/lib/migrations/migrate-repo-name";
@@ -79,6 +80,7 @@ export default function ClientLayout({
     rememberGittrAndroidShellFromLocation();
     applyGittrStatusBarGapClass(document.documentElement);
     migrateLegacyLocalStorage();
+    void revokeLegacyGitHubTokenIfPresent();
 
     // Tokyo until the visitor picks a theme. The old app saved midnight for
     // everyone, so that value is not treated as a choice.

@@ -1088,7 +1088,7 @@ export default function ImportPage() {
           // Import the repository via our API
           console.log(`📥 [Import] Fetching ${fullName} from ${repo.html_url}`);
           // Include GitHub token if available (for private repos)
-          const githubToken = localStorage.getItem("gittr_github_token");
+          const githubToken = localStorage.getItem("gittr_github_token_v2");
           const importResponse = await fetch("/api/import", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
