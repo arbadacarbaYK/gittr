@@ -146,6 +146,6 @@ This website is **AGPL-3.0** ([ui/LICENSE](ui/LICENSE)). The git server in [this
 
 Telegram: [https://t.me/gittrspace](https://t.me/gittrspace)
 
-Nostr: [https://njump.me/npub1nur7st367ys7cqtjyv74alu84y209zsw8wagpxvrl3g9q2veqzuqjqh65s](https://njump.me/npub1nur7st367ys7cqtjyv74alu84y209zsw8wagpxvrl3g9q2veqzuqjqh65s)
+Nostr: [https://njump.me/npub1c555jlaffhp0hklsagv02k59ye035wky6d7y0ty99jttns2suzksnts975](https://njump.me/npub1c555jlaffhp0hklsagv02k59ye035wky6d7y0ty99jttns2suzksnts975)
 
 [Legal](https://gittr.space/legal)

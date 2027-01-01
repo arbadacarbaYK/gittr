@@ -21,7 +21,7 @@ export function SiteFooter() {
       </p>
       <div className="flex items-center justify-center">
         <ZapButton
-          recipient="npub1nur7st367ys7cqtjyv74alu84y209zsw8wagpxvrl3g9q2veqzuqjqh65s"
+          recipient="npub1c555jlaffhp0hklsagv02k59ye035wky6d7y0ty99jttns2suzksnts975"
           amount={21}
           comment="Donation to gittr.space"
           recipientMetadata={{

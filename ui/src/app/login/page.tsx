@@ -141,6 +141,13 @@ export default function Login() {
   const handleLogin = useCallback(async () => {
     const cred = inputRef.current?.value?.trim() || "";
 
+    if (/^nsec1/i.test(cred)) {
+      if (inputRef.current) inputRef.current.value = "";
+      throw new Error(
+        "Never paste an nsec private key into a website. Use a NIP-07 browser extension (Alby, nos2x, Flamingo) or Pair Remote Signer (NIP-46 / Amber) instead."
+      );
+    }
+
     if (isRemoteSignerUri(cred)) {
       setRemoteModalOpen(true);
       setRemoteToken(cred);
