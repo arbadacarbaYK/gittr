@@ -1,0 +1,38 @@
+[Unit]
+Description=gittr.space nginx canary & exploit probe Telegram watcher
+Documentation=file:///opt/ngit/docs/SETUP_INSTRUCTIONS.md
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Secrets loaded by systemd before dropping privileges (root:root 0600):
+#   CANARY_TELEGRAM_BOT_TOKEN=...
+#   CANARY_TELEGRAM_CHAT_ID=<operator private chat id>
+EnvironmentFile=/etc/default/gittr-canary-watch
+ExecStart=/usr/bin/python3 /opt/ngit/infra/security/gittr-canary-watch.py
+
+# Least-privilege sandbox: read-only access to /var/log/nginx via adm group
+DynamicUser=yes
+SupplementaryGroups=adm
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadOnlyPaths=/var/log/nginx /opt/ngit/infra/security
+
+Restart=always
+RestartSec=5
+Nice=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gittr-canary-watch
+
+[Install]
+WantedBy=multi-user.target
