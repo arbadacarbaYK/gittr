@@ -5,6 +5,7 @@ import {
   buildOAuthCallbackCsp,
   buildStaticSecurityNoticeCsp,
   escapeHtml,
+  isValidOAuthStateMatch,
   OFFICIAL_GITTR_NPUB_URL,
   safeJsonForInlineScript,
   sanitizeGitBranchArg,
@@ -49,12 +50,24 @@ describe("oauth-callback-html security helpers", () => {
     );
   });
 
-  it("validates OAuth state tokens", () => {
+  it("validates OAuth state tokens and rejects missing or mismatched cookies", () => {
     expect(sanitizeOAuthState("short")).toBeNull();
     expect(sanitizeOAuthState("</script><script>")).toBeNull();
     expect(sanitizeOAuthState("MTc5ODY0ODY5MzgyMS0wLjIyMDU4")).toBe(
       "MTc5ODY0ODY5MzgyMS0wLjIyMDU4"
     );
+    expect(
+      isValidOAuthStateMatch("MTc5ODY0ODY5MzgyMS0wLjIyMDU4", undefined)
+    ).toBe(false);
+    expect(
+      isValidOAuthStateMatch("MTc5ODY0ODY5MzgyMS0wLjIyMDU4", "differentstate99")
+    ).toBe(false);
+    expect(
+      isValidOAuthStateMatch(
+        "MTc5ODY0ODY5MzgyMS0wLjIyMDU4",
+        "MTc5ODY0ODY5MzgyMS0wLjIyMDU4"
+      )
+    ).toBe(true);
   });
 
   it("builds a strict nonce CSP with connect-src none", () => {

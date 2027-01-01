@@ -5,6 +5,7 @@ import {
   buildStaticSecurityNoticeCsp,
   escapeHtml,
   generateCspNonce,
+  isValidOAuthStateMatch,
   safeJsonForInlineScript,
   sanitizeOAuthErrorDescription,
   sanitizeOAuthErrorSlug,
@@ -129,19 +130,32 @@ export default async function handler(
     return res.status(400).send(html);
   }
 
-  // Enforce server-side state match whenever the state cookie is present
-  const cookieStateStr = Array.isArray(cookieState)
-    ? cookieState[0]
-    : cookieState;
-  if (cookieStateStr && stateStr !== cookieStateStr) {
+  // Enforce strict server-side state match: BOTH query state and HttpOnly state cookie
+  // must be present and identical (prevents OAuth login CSRF when cookie is missing).
+  const cookieStateStr = sanitizeOAuthState(cookieState);
+  if (!isValidOAuthStateMatch(stateStr, cookieStateStr)) {
     console.warn(
-      `⚠️ [GitHub OAuth] State mismatch: cookie=${cookieStateStr.substring(
-        0,
-        8
-      )}..., query=${stateStr.substring(0, 8)}...`
+      `⚠️ [GitHub OAuth] State missing or mismatch: hasCookie=${Boolean(
+        cookieStateStr
+      )}, query=${stateStr.substring(0, 8)}...`
     );
-    return sendPlainError(res, 400, "Invalid OAuth state token.");
+    return sendPlainError(
+      res,
+      400,
+      "Invalid or expired OAuth session. Please restart GitHub login from gittr.space."
+    );
   }
+
+  // Clear one-time state cookie now that it has been verified
+  const clearSecure =
+    (process.env.GITHUB_REDIRECT_URI || "").startsWith("https://") ||
+    req.headers["x-forwarded-proto"] === "https";
+  res.setHeader(
+    "Set-Cookie",
+    `github_oauth_state=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${
+      clearSecure ? "; Secure" : ""
+    }`
+  );
 
   const codeStr = Array.isArray(code) ? code[0] : code;
 

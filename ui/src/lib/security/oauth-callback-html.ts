@@ -200,6 +200,20 @@ export function sanitizeOAuthState(raw: unknown): string | null {
   return trimmed;
 }
 
+/**
+ * Require BOTH a valid query state and a matching HttpOnly state cookie.
+ * Missing or mismatched cookies MUST be rejected to prevent OAuth login CSRF.
+ */
+export function isValidOAuthStateMatch(
+  queryState: unknown,
+  cookieState: unknown
+): boolean {
+  const safeQuery = sanitizeOAuthState(queryState);
+  const safeCookie = sanitizeOAuthState(cookieState);
+  if (!safeQuery || !safeCookie) return false;
+  return safeQuery === safeCookie;
+}
+
 export function sanitizeOAuthErrorDescription(raw: unknown): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return null;
