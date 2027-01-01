@@ -134,7 +134,7 @@ Names that look related and are not this project ([awesome-nostr](https://github
 - [NIPS_AND_EVENT_KINDS.md](docs/NIPS_AND_EVENT_KINDS.md) — event kinds
 - [NIP46_REMOTE_SIGNER_INTEGRATION.md](docs/NIP46_REMOTE_SIGNER_INTEGRATION.md) — Amber and Primal sign-in
 - [SEO.md](docs/SEO.md) — public URLs
-- [INCIDENT-2026-12-30.md](docs/INCIDENT-2026-12-30.md) — 30–31 Dec 2026 incident: timeline, IOCs, artifact hashes
+- [INCIDENT-2026-12-30.md](docs/INCIDENT-2026-12-30.md) — 30–31 Dec 2026 incident: timeline, IOCs, hashes, and response steps for other operators
 - [Help → Releases](https://gittr.space/help#releases)
 
 Still rough: branch and tag UI, pull-request conflicts, a commit graph, CI.
