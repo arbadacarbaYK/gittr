@@ -88,7 +88,7 @@
     "mdast-util-to-hast": "13.2.1",
     "dompurify": "3.4.17",
     "**/@typescript-eslint/typescript-estree/minimatch": "11.0.9",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "tar": "^7.5.21",
     "postcss": "^8.5.23",
     "sharp": "0.35.5",
