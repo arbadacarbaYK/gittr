@@ -32,15 +32,37 @@ export interface NotificationEventData {
 
 /**
  * Send notifications to a user based on THEIR registered preferences
- * (kind 30078 + server consent), not the actor's localStorage.
+ * (kind 30078 + server consent), authenticated with NIP-98 (kind 27235).
  */
 export async function sendNotification(
   data: NotificationEventData
 ): Promise<void> {
+  if (typeof window === "undefined") return;
   try {
+    const { resolveNostrSigner } = await import("../nostr/signer");
+    const signer = await resolveNostrSigner({ waitForRemote: false });
+    if (!signer) return;
+
+    const pubkey = await signer.getPublicKey();
+    const deliverUrl = `${window.location.origin}/api/notifications/deliver`;
+    const authEvent = await signer.signEvent({
+      kind: 27235,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [
+        ["u", deliverUrl],
+        ["method", "POST"],
+      ],
+      content: "",
+      pubkey,
+    });
+    const authHeader = `Nostr ${btoa(JSON.stringify(authEvent))}`;
+
     const response = await fetch("/api/notifications/deliver", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: authHeader,
+      },
       body: JSON.stringify({
         recipientPubkey: data.recipientPubkey,
         eventType: data.eventType,
@@ -62,9 +84,6 @@ export async function sendNotification(
         );
       }
     }
-
-    // Public channel posts are not sent from the browser. The server posts
-    // after a bounty payment actually succeeds.
   } catch (error) {
     console.error("Failed to send notification:", error);
   }

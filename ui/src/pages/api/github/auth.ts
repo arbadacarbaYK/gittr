@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { handleOptionsRequest, setCorsHeaders } from "@/lib/api/cors";
 
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -55,15 +57,16 @@ export default async function handler(
       });
     }
 
-    // Generate state token for CSRF protection
-    const state = Buffer.from(`${Date.now()}-${Math.random()}`).toString(
-      "base64"
-    );
+    // Generate cryptographically secure state token for CSRF protection
+    const state = randomBytes(24).toString("base64url");
 
-    // Store state in cookie (httpOnly, secure in production)
+    // Store state in cookie (httpOnly, Secure over HTTPS)
+    const isHttps = REDIRECT_URI.startsWith("https://");
     res.setHeader(
       "Set-Cookie",
-      `github_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`
+      `github_oauth_state=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${
+        isHttps ? "; Secure" : ""
+      }`
     );
 
     // Redirect to GitHub OAuth

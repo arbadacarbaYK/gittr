@@ -21,14 +21,15 @@ import {
 } from "@/lib/utils/sanitize-bridge-repo-name";
 
 import { BoundedTtlCache } from "@/lib/utils/bounded-ttl-cache";
+import { sanitizeGitBranchArg } from "@/lib/security/oauth-callback-html";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { nip05, nip19 } from "nostr-tools";
 import { promisify } from "util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 type FilesCachePayload = {
   files: any[];
@@ -300,8 +301,15 @@ export default async function handler(
 
     // First check if repo has any commits (bare repos start empty)
     try {
-      const { stdout: refs } = await execAsync(
-        `git --git-dir="${repoPath}" for-each-ref --format="%(refname)" refs/heads/`,
+      const { stdout: refs } = await execFileAsync(
+        "git",
+        [
+          "--git-dir",
+          repoPath,
+          "for-each-ref",
+          "--format=%(refname)",
+          "refs/heads/",
+        ],
         { timeout: 5000 }
       );
 
@@ -338,14 +346,15 @@ export default async function handler(
 
     let resolvedBranch: string | null = null;
     for (const candidate of branchCandidates) {
+      const safeCandidate = sanitizeGitBranchArg(candidate);
+      if (!safeCandidate) continue;
       try {
-        await execAsync(
-          `git --git-dir="${repoPath}" rev-parse --verify ${JSON.stringify(
-            candidate
-          )}^{commit}`,
+        await execFileAsync(
+          "git",
+          ["--git-dir", repoPath, "rev-parse", "--verify", `${safeCandidate}^{commit}`],
           { timeout: 5000 }
         );
-        resolvedBranch = candidate;
+        resolvedBranch = safeCandidate;
         break;
       } catch {
         // try next

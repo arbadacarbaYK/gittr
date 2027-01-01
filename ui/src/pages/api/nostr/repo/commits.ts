@@ -5,15 +5,16 @@ import { parseGitLogPipeLines } from "@/lib/git/parse-git-log-pipe";
 import { cloneShallowAndListCommits } from "@/lib/git/shallow-clone-remote";
 import { assertRepoReadAccess } from "@/lib/repo-read-access";
 import { assertSafeOutboundGitUrl } from "@/lib/security/safe-remote-url";
+import { sanitizeGitBranchArg } from "@/lib/security/oauth-callback-html";
 import { resolveBridgeRepoPath } from "@/lib/utils/sanitize-bridge-repo-name";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { existsSync } from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { nip05, nip19 } from "nostr-tools";
 import { promisify } from "util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Resolves an entity (npub, NIP-05, or hex pubkey) to a full 64-char hex pubkey
@@ -140,9 +141,12 @@ async function resolveEarliestUniqueCommit(
       : [branchName, "main", "master", "HEAD"];
 
   for (const candidate of branchCandidates) {
+    const safeCandidate = sanitizeGitBranchArg(candidate);
+    if (!safeCandidate) continue;
     try {
-      const { stdout } = await execAsync(
-        `git --git-dir="${repoPath}" rev-list --max-parents=0 ${candidate}`,
+      const { stdout } = await execFileAsync(
+        "git",
+        ["--git-dir", repoPath, "rev-list", "--max-parents=0", safeCandidate],
         { timeout: 5000 }
       );
       const roots = stdout
@@ -273,29 +277,41 @@ export default async function handler(
       });
     }
 
-    // Get commits using git log
+    // Get commits using git log (argv-only, no shell)
     // Format: %H = full hash, %s = subject, %an = author name, %ae = author email, %at = author timestamp, %P = parent hashes
-    const logFormat = `git --git-dir="${repoPath}" log --format="%H|%s|%an|%ae|%at|%P" --max-count=${safeLimit}`;
-
     let stdout: string;
-    let effectiveBranch = branchName;
+    const safeBranchName = sanitizeGitBranchArg(branchName) || "main";
+    let effectiveBranch = safeBranchName;
 
     const tryLog = async (b: string): Promise<string> => {
-      const result = await execAsync(`${logFormat} ${b}`, { timeout: 10000 });
+      const safeB = sanitizeGitBranchArg(b);
+      if (!safeB) throw new Error("Invalid branch name");
+      const result = await execFileAsync(
+        "git",
+        [
+          "--git-dir",
+          repoPath,
+          "log",
+          "--format=%H|%s|%an|%ae|%at|%P",
+          `--max-count=${safeLimit}`,
+          safeB,
+        ],
+        { timeout: 10000 }
+      );
       return result.stdout;
     };
 
     try {
-      stdout = await tryLog(branchName);
+      stdout = await tryLog(safeBranchName);
     } catch (error: any) {
       const fallbacks: string[] = [];
-      if (branchName !== "main") fallbacks.push("main");
-      if (branchName !== "master") fallbacks.push("master");
+      if (safeBranchName !== "main") fallbacks.push("main");
+      if (safeBranchName !== "master") fallbacks.push("master");
       const fromBare = await detectBareRepoDefaultBranch(repoPath);
       if (
         fromBare &&
         !fallbacks.includes(fromBare) &&
-        fromBare !== branchName
+        fromBare !== safeBranchName
       ) {
         fallbacks.push(fromBare);
       }
@@ -327,8 +343,9 @@ export default async function handler(
 
     let totalCount = commits.length;
     try {
-      const { stdout: countOut } = await execAsync(
-        `git --git-dir="${repoPath}" rev-list --count ${branchForMeta}`,
+      const { stdout: countOut } = await execFileAsync(
+        "git",
+        ["--git-dir", repoPath, "rev-list", "--count", branchForMeta],
         { timeout: 10000 }
       );
       const n = parseInt(countOut.trim(), 10);

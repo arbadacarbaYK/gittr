@@ -8,8 +8,9 @@ import { ensureBridgeRepoWritable } from "@/lib/git/ensure-bridge-repo-writable"
 import { resolveBridgeDbPath } from "@/lib/resolve-bridge-db-path";
 import { resolveBridgePushCommitMessage } from "@/lib/utils/push-commit-message";
 import { resolveBridgeRepoPath } from "@/lib/utils/sanitize-bridge-repo-name";
+import { sanitizePushSessionId } from "@/lib/security/oauth-callback-html";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { existsSync, readFileSync, statSync } from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import os from "os";
@@ -20,7 +21,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "fs/promises";
 
 import { verifyNostrAuth, verifySSHKeyOwnership } from "./push-auth";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 interface IncomingFile {
   path: string;
@@ -38,9 +39,6 @@ const sanitizePath = (input: string): string => {
 };
 
 const MAX_REFNAME_LENGTH = 255;
-
-const shellQuote = (value: string): string =>
-  `'${value.replace(/'/g, `'\"'\"'`)}'`;
 
 const validateBranchName = (
   input: unknown
@@ -155,7 +153,7 @@ async function getRepoPushPolicy(
 ): Promise<number> {
   if (!existsSync(dbPath)) return 0;
   try {
-    await execAsync("which sqlite3", { timeout: 1000 });
+    await execFileAsync("sqlite3", ["--version"], { timeout: 1000 });
   } catch {
     return 0;
   }
@@ -163,10 +161,10 @@ async function getRepoPushPolicy(
   const escapedOwnerPubkey = ownerPubkey.replace(/'/g, "''");
   const escapedRepoName = repoName.replace(/'/g, "''");
   const query = `SELECT PushCostSats FROM RepositoryPushPolicy WHERE OwnerPubKey='${escapedOwnerPubkey}' AND RepositoryName='${escapedRepoName}' LIMIT 1`;
-  const escapedQuery = query.replace(/'/g, "'\\''");
-  const command = `echo '${escapedQuery}' | sqlite3 "${dbPath}"`;
   try {
-    const { stdout } = await execAsync(command, { timeout: 4000 });
+    const { stdout } = await execFileAsync("sqlite3", [dbPath, query], {
+      timeout: 4000,
+    });
     const value = parseInt((stdout || "").trim(), 10);
     if (Number.isFinite(value) && value >= 0) return value;
     return 0;
@@ -183,7 +181,7 @@ async function hasPaidPushIntent(
 ): Promise<boolean> {
   if (!existsSync(dbPath)) return false;
   try {
-    await execAsync("which sqlite3", { timeout: 1000 });
+    await execFileAsync("sqlite3", ["--version"], { timeout: 1000 });
   } catch {
     return false;
   }
@@ -192,10 +190,10 @@ async function hasPaidPushIntent(
   const escapedRepoName = repoName.replace(/'/g, "''");
   const escapedPayer = payerPubkey.replace(/'/g, "''");
   const query = `SELECT 1 FROM RepositoryPushPaymentIntent WHERE OwnerPubKey='${escapedOwnerPubkey}' AND RepositoryName='${escapedRepoName}' AND PayerPubKey='${escapedPayer}' AND Status='paid' LIMIT 1`;
-  const escapedQuery = query.replace(/'/g, "'\\''");
-  const command = `echo '${escapedQuery}' | sqlite3 "${dbPath}"`;
   try {
-    const { stdout } = await execAsync(command, { timeout: 4000 });
+    const { stdout } = await execFileAsync("sqlite3", [dbPath, query], {
+      timeout: 4000,
+    });
     return (stdout || "").trim().length > 0;
   } catch {
     return false;
@@ -211,7 +209,7 @@ async function consumeSingleUsePaidIntent(
 ): Promise<void> {
   if (!existsSync(dbPath)) return;
   try {
-    await execAsync("which sqlite3", { timeout: 1000 });
+    await execFileAsync("sqlite3", ["--version"], { timeout: 1000 });
   } catch {
     return;
   }
@@ -221,9 +219,7 @@ async function consumeSingleUsePaidIntent(
   const escapedPayer = payerPubkey.replace(/'/g, "''");
   const now = Math.floor(Date.now() / 1000);
   const query = `UPDATE RepositoryPushPaymentIntent SET Status='consumed',UpdatedAt=${now} WHERE IntentId=(SELECT IntentId FROM RepositoryPushPaymentIntent WHERE OwnerPubKey='${escapedOwnerPubkey}' AND RepositoryName='${escapedRepoName}' AND PayerPubKey='${escapedPayer}' AND Status='paid' ORDER BY PaidAt DESC, UpdatedAt DESC LIMIT 1)`;
-  const escapedQuery = query.replace(/'/g, "'\\''");
-  const command = `echo '${escapedQuery}' | sqlite3 "${dbPath}"`;
-  await execAsync(command, { timeout: 4000 });
+  await execFileAsync("sqlite3", [dbPath, query], { timeout: 4000 });
 }
 
 export const config = {
@@ -498,6 +494,22 @@ export default async function handler(
       .map((f) => (typeof f?.path === "string" ? f.path : "?")),
   });
 
+  let safePushSessionId: string | null = null;
+  if (
+    pushSessionId !== undefined &&
+    pushSessionId !== null &&
+    pushSessionId !== ""
+  ) {
+    safePushSessionId = sanitizePushSessionId(pushSessionId);
+    if (!safePushSessionId) {
+      return res.status(400).json({
+        error: "Invalid pushSessionId",
+        details:
+          "pushSessionId must contain only ASCII letters, digits, underscores, and hyphens (max 80 chars).",
+      });
+    }
+  }
+
   let tempDir: string | null = null;
   const missingFiles: string[] = [];
   const isChunked = Boolean(totalChunks && totalChunks > 1);
@@ -507,14 +519,18 @@ export default async function handler(
   // repo already exists.
 
   try {
-    await execAsync(`mkdir -p "${resolvedRepo.ownerDir}"`);
+    await mkdir(resolvedRepo.ownerDir, { recursive: true });
     if (!existsSync(repoPath)) {
-      await execAsync(`git init --bare "${repoPath}"`);
+      await execFileAsync("git", ["init", "--bare", repoPath]);
       // CRITICAL: Set HEAD to the branch we'll push (usually "main")
       // This ensures git log and other commands work immediately
-      await execAsync(
-        `git --git-dir="${repoPath}" symbolic-ref HEAD ${shellQuote(branchRef)}`
-      );
+      await execFileAsync("git", [
+        "--git-dir",
+        repoPath,
+        "symbolic-ref",
+        "HEAD",
+        branchRef,
+      ]);
 
       // SSH user git-nostr and HTTPS www-data (group git-nostr) must both be
       // able to create objects/tmp_objdir-* or receive-pack dies with
@@ -534,12 +550,15 @@ export default async function handler(
       );
       try {
         const cloneTempDir = await mkdtemp(join(os.tmpdir(), "gittr-clone-"));
-        await execAsync(`git clone "${repoPath}" "${cloneTempDir}"`, {
+        await execFileAsync("git", ["clone", "--", repoPath, cloneTempDir], {
           timeout: 120000,
         });
-        await execAsync(
-          `rsync -a --exclude='.git' "${cloneTempDir}/" "${dest}/"`
-        );
+        await execFileAsync("rsync", [
+          "-a",
+          "--exclude=.git",
+          `${cloneTempDir}/`,
+          `${dest}/`,
+        ]);
         await rm(cloneTempDir, { recursive: true, force: true });
         console.log(`✅ [Bridge Push] Seeded existing files into working tree`);
       } catch (cloneError: any) {
@@ -550,9 +569,9 @@ export default async function handler(
       }
     };
 
-    if (isChunked && pushSessionId) {
-      // Use a predictable path based on push session ID
-      tempDir = join(os.tmpdir(), `gittr-push-${pushSessionId}`);
+    if (isChunked && safePushSessionId) {
+      // Use a predictable path based on validated push session ID
+      tempDir = join(os.tmpdir(), `gittr-push-${safePushSessionId}`);
       const tempDirExists = existsSync(tempDir);
 
       if (isFirstChunk) {
@@ -565,11 +584,21 @@ export default async function handler(
           await rm(tempDir, { recursive: true, force: true });
         }
         await mkdir(tempDir, { recursive: true });
-        await execAsync(`git init "${tempDir}"`);
-        await execAsync(`git -C "${tempDir}" config user.name "gittr push"`);
-        await execAsync(
-          `git -C "${tempDir}" config user.email "push@gittr.space"`
-        );
+        await execFileAsync("git", ["init", tempDir]);
+        await execFileAsync("git", [
+          "-C",
+          tempDir,
+          "config",
+          "user.name",
+          "gittr push",
+        ]);
+        await execFileAsync("git", [
+          "-C",
+          tempDir,
+          "config",
+          "user.email",
+          "push@gittr.space",
+        ]);
 
         await seedWorkingTreeFromBare(tempDir);
       } else {
@@ -579,7 +608,7 @@ export default async function handler(
             error: `Working directory not found for chunk ${
               chunkIndex + 1
             }. Chunk 1 must be processed first.`,
-            pushSessionId,
+            pushSessionId: safePushSessionId,
           });
         }
         console.log(
@@ -593,11 +622,21 @@ export default async function handler(
       // Non-chunked / single-chunk session push: still seed from bare repo so a
       // partial overlay cannot wipe the tree on force-push.
       tempDir = await mkdtemp(join(os.tmpdir(), "gittr-push-"));
-      await execAsync(`git init "${tempDir}"`);
-      await execAsync(`git -C "${tempDir}" config user.name "gittr push"`);
-      await execAsync(
-        `git -C "${tempDir}" config user.email "push@gittr.space"`
-      );
+      await execFileAsync("git", ["init", tempDir]);
+      await execFileAsync("git", [
+        "-C",
+        tempDir,
+        "config",
+        "user.name",
+        "gittr push",
+      ]);
+      await execFileAsync("git", [
+        "-C",
+        tempDir,
+        "config",
+        "user.email",
+        "push@gittr.space",
+      ]);
 
       await seedWorkingTreeFromBare(tempDir);
     }
@@ -730,8 +769,9 @@ export default async function handler(
       if (files.length === 0 && deletedPaths.length === 0) {
         let diskFileCount = 0;
         try {
-          const { stdout: diskOut } = await execAsync(
-            `find "${tempDir}" -type f ! -path '*/.git/*'`,
+          const { stdout: diskOut } = await execFileAsync(
+            "find",
+            [tempDir, "-type", "f", "!", "-path", "*/.git/*"],
             { timeout: 15000 }
           );
           diskFileCount = diskOut
@@ -758,8 +798,9 @@ export default async function handler(
       if (!allowTreeShrink && existsSync(repoPath)) {
         let existingCount = 0;
         try {
-          const { stdout: existingOut } = await execAsync(
-            `git --git-dir="${repoPath}" ls-tree -r --name-only HEAD`,
+          const { stdout: existingOut } = await execFileAsync(
+            "git",
+            ["--git-dir", repoPath, "ls-tree", "-r", "--name-only", "HEAD"],
             { timeout: 15000 }
           );
           existingCount = existingOut
@@ -771,8 +812,9 @@ export default async function handler(
         }
         let newCount = 0;
         try {
-          const { stdout: newOut } = await execAsync(
-            `find "${tempDir}" -type f ! -path '*/.git/*'`,
+          const { stdout: newOut } = await execFileAsync(
+            "find",
+            [tempDir, "-type", "f", "!", "-path", "*/.git/*"],
             { timeout: 15000 }
           );
           newCount = newOut
@@ -804,7 +846,7 @@ export default async function handler(
       // CRITICAL: Only run git add on the final chunk (or non-chunked pushes)
       // git add -A on a directory with hundreds of files (from previous chunks) is VERY slow
       // By deferring git add until the final chunk, we only do it once with all files
-      await execAsync(`git -C "${tempDir}" add -A`);
+      await execFileAsync("git", ["-C", tempDir, "add", "-A"]);
       // CRITICAL: Use --allow-empty to always create a new commit, even if files are unchanged
       // This ensures each push to Nostr creates a new commit with the correct date, which other Nostr git clients will show
       // Without this, if files are identical, git won't create a commit and state event will point to old commit
@@ -818,10 +860,9 @@ export default async function handler(
         commitTimestamp
       );
       const commitDateRFC2822 = commitAt.toUTCString();
-      await execAsync(
-        `git -C "${tempDir}" commit --allow-empty -m ${shellQuote(
-          commitSubject
-        )}`,
+      await execFileAsync(
+        "git",
+        ["-C", tempDir, "commit", "--allow-empty", "-m", commitSubject],
         {
           env: {
             ...process.env,
@@ -830,15 +871,26 @@ export default async function handler(
           },
         }
       );
-      await execAsync(`git -C "${tempDir}" branch -M ${shellQuote(branch)}`);
-      await execAsync(`git -C "${tempDir}" remote add origin "${repoPath}"`);
+      await execFileAsync("git", ["-C", tempDir, "branch", "-M", branch]);
+      await execFileAsync("git", [
+        "-C",
+        tempDir,
+        "remote",
+        "add",
+        "origin",
+        repoPath,
+      ]);
 
       // CRITICAL: Add the bare repo to git's safe.directory before pushing
       // This prevents "dubious ownership" errors when pushing from temp dir to www-data-owned repo
       try {
-        await execAsync(
-          `git config --system --add safe.directory "${repoPath}"`
-        );
+        await execFileAsync("git", [
+          "config",
+          "--system",
+          "--add",
+          "safe.directory",
+          repoPath,
+        ]);
         console.log(`✅ Added ${repoPath} to git safe.directory`);
       } catch (safeDirError: any) {
         // If system config fails, try global for the current user
@@ -847,9 +899,13 @@ export default async function handler(
           safeDirError?.message
         );
         try {
-          await execAsync(
-            `git config --global --add safe.directory "${repoPath}"`
-          );
+          await execFileAsync("git", [
+            "config",
+            "--global",
+            "--add",
+            "safe.directory",
+            repoPath,
+          ]);
           console.log(`✅ Added ${repoPath} to git global safe.directory`);
         } catch (globalError: any) {
           console.warn(
@@ -859,8 +915,9 @@ export default async function handler(
         }
       }
 
-      await execAsync(
-        `git -C "${tempDir}" push --force origin ${shellQuote(branch)}`,
+      await execFileAsync(
+        "git",
+        ["-C", tempDir, "push", "--force", "origin", branch],
         {
           timeout: 120000,
         }
@@ -868,9 +925,13 @@ export default async function handler(
 
       // CRITICAL: Update HEAD in bare repo to point to the branch we just pushed
       // This ensures git log and other commands work correctly
-      await execAsync(
-        `git --git-dir="${repoPath}" symbolic-ref HEAD ${shellQuote(branchRef)}`
-      );
+      await execFileAsync("git", [
+        "--git-dir",
+        repoPath,
+        "symbolic-ref",
+        "HEAD",
+        branchRef,
+      ]);
 
       // Root creates new objects during the push. Hand the repo back to
       // git-nostr and keep it group-writable for www-data receive-pack.
@@ -894,8 +955,16 @@ export default async function handler(
       // This allows us to publish state event immediately with real commit SHAs
       // Format: refs/heads/main abc123... or refs/tags/v1.0.0 def456...
       try {
-        const { stdout: refsOutput } = await execAsync(
-          `git --git-dir="${repoPath}" for-each-ref --format="%(refname) %(objectname)" refs/heads/ refs/tags/`,
+        const { stdout: refsOutput } = await execFileAsync(
+          "git",
+          [
+            "--git-dir",
+            repoPath,
+            "for-each-ref",
+            "--format=%(refname) %(objectname)",
+            "refs/heads/",
+            "refs/tags/",
+          ],
           { timeout: 5000 }
         );
 
@@ -933,7 +1002,7 @@ export default async function handler(
 
     // CRITICAL: Clean up shared working directory ONLY after last chunk completes
     // DO NOT clean up after intermediate chunks - they need the directory for subsequent chunks
-    if (isChunked && pushSessionId && chunkIndex === totalChunks - 1) {
+    if (isChunked && safePushSessionId && chunkIndex === totalChunks - 1) {
       // Only clean up after the final chunk (last chunk index = totalChunks - 1)
       try {
         if (tempDir && existsSync(tempDir)) {
@@ -995,7 +1064,7 @@ export default async function handler(
 
     if (
       shouldCleanupOnError &&
-      pushSessionId &&
+      safePushSessionId &&
       tempDir &&
       existsSync(tempDir)
     ) {
@@ -1027,7 +1096,7 @@ export default async function handler(
   } finally {
     // CRITICAL: Only clean up temp directory if it's NOT a shared working directory for chunked pushes
     // Shared working directories are cleaned up after the last chunk or on error
-    if (tempDir && !(isChunked && pushSessionId)) {
+    if (tempDir && !(isChunked && safePushSessionId)) {
       try {
         await rm(tempDir, { recursive: true, force: true });
       } catch (cleanupError) {

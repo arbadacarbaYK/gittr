@@ -1,6 +1,35 @@
 import { handleOptionsRequest, setCorsHeaders } from "@/lib/api/cors";
+import {
+  buildOAuthCallbackCsp,
+  escapeHtml,
+  generateCspNonce,
+  safeJsonForInlineScript,
+  sanitizeOAuthErrorDescription,
+  sanitizeOAuthErrorSlug,
+  sanitizeOAuthState,
+} from "@/lib/security/oauth-callback-html";
 
 import type { NextApiRequest, NextApiResponse } from "next";
+
+function setCallbackHtmlHeaders(res: NextApiResponse, nonce: string): void {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Security-Policy", buildOAuthCallbackCsp(nonce));
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+}
+
+function sendPlainError(
+  res: NextApiResponse,
+  status: number,
+  message: string
+): void {
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.status(status).send(message);
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -20,12 +49,14 @@ export default async function handler(
   const { code, state, error } = req.query;
   const cookieState = req.cookies.github_oauth_state;
 
-  // CRITICAL: State verification - check both cookie (server-side) and allow state from query (fallback)
-  // The cookie might not be available in popup context, so we'll verify state in the callback HTML
-  // by checking it against what the parent window stored in sessionStorage
-
-  // If there's an error from GitHub, pass it to parent
-  if (error) {
+  // If there's an error from GitHub, validate strictly before reflecting
+  if (error !== undefined) {
+    const safeError = sanitizeOAuthErrorSlug(error);
+    if (!safeError) {
+      return sendPlainError(res, 400, "Invalid OAuth error parameter.");
+    }
+    const safeDesc = sanitizeOAuthErrorDescription(req.query.error_description);
+    const nonce = generateCspNonce();
     const html = `
 <!DOCTYPE html>
 <html>
@@ -33,40 +64,34 @@ export default async function handler(
   <title>GitHub Authentication</title>
 </head>
 <body>
-  <script>
-    console.log('[OAuth Callback] Error from GitHub:', ${JSON.stringify(
-      error
-    )});
+  <script nonce="${nonce}">
     setTimeout(() => {
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage({
           type: 'GITHUB_OAUTH_CALLBACK',
-          error: ${JSON.stringify(error)},
-          errorDescription: ${JSON.stringify(
-            req.query.error_description || null
-          )}
+          error: ${safeJsonForInlineScript(safeError)},
+          errorDescription: ${safeJsonForInlineScript(safeDesc)}
         }, window.location.origin);
         setTimeout(() => window.close(), 1000);
       } else {
-        window.location.href = '/settings/ssh-keys?error=' + encodeURIComponent(${JSON.stringify(
-          error
+        window.location.href = '/settings/ssh-keys?error=' + encodeURIComponent(${safeJsonForInlineScript(
+          safeError
         )});
       }
     }, 100);
   </script>
-  <p>Authentication failed: ${error}</p>
+  <p>Authentication failed: ${escapeHtml(safeError)}</p>
 </body>
 </html>
     `;
-    res.setHeader("Content-Type", "text/html");
+    setCallbackHtmlHeaders(res, nonce);
     return res.status(200).send(html);
   }
 
   // Verify state token
-  // CRITICAL: Cookie might not be available in popup context, so we verify in two ways:
-  // 1. Server-side: Check cookie (if available)
-  // 2. Client-side: Pass state to parent window to verify against sessionStorage
-  if (!state) {
+  const stateStr = sanitizeOAuthState(state);
+  if (!stateStr) {
+    const nonce = generateCspNonce();
     const html = `
 <!DOCTYPE html>
 <html>
@@ -74,7 +99,7 @@ export default async function handler(
   <title>GitHub Authentication</title>
 </head>
 <body>
-  <script>
+  <script nonce="${nonce}">
     if (window.opener) {
       window.opener.postMessage({
         type: 'GITHUB_OAUTH_CALLBACK',
@@ -89,31 +114,28 @@ export default async function handler(
 </body>
 </html>
     `;
-    res.setHeader("Content-Type", "text/html");
-    return res.status(200).send(html);
+    setCallbackHtmlHeaders(res, nonce);
+    return res.status(400).send(html);
   }
 
-  // Verify state - check cookie if available, but proceed anyway (frontend will verify)
-  // The cookie might not be available in popup context, so we'll verify in the callback HTML
-  const stateStr = Array.isArray(state) ? state[0] : state;
+  // Enforce server-side state match whenever the state cookie is present
   const cookieStateStr = Array.isArray(cookieState)
     ? cookieState[0]
     : cookieState;
-  const stateMatchesCookie = cookieStateStr && stateStr === cookieStateStr;
-
-  // If state doesn't match cookie, log warning but proceed (frontend will verify)
-  if (!stateMatchesCookie && cookieStateStr) {
+  if (cookieStateStr && stateStr !== cookieStateStr) {
     console.warn(
       `⚠️ [GitHub OAuth] State mismatch: cookie=${cookieStateStr.substring(
         0,
         8
-      )}..., query=${stateStr?.substring(0, 8)}...`
+      )}..., query=${stateStr.substring(0, 8)}...`
     );
+    return sendPlainError(res, 400, "Invalid OAuth state token.");
   }
 
   const codeStr = Array.isArray(code) ? code[0] : code;
 
   if (!codeStr) {
+    const nonce = generateCspNonce();
     const html = `
 <!DOCTYPE html>
 <html>
@@ -121,7 +143,7 @@ export default async function handler(
   <title>GitHub Authentication</title>
 </head>
 <body>
-  <script>
+  <script nonce="${nonce}">
     if (window.opener) {
       window.opener.postMessage({
         type: 'GITHUB_OAUTH_CALLBACK',
@@ -136,8 +158,8 @@ export default async function handler(
 </body>
 </html>
     `;
-    res.setHeader("Content-Type", "text/html");
-    return res.status(200).send(html);
+    setCallbackHtmlHeaders(res, nonce);
+    return res.status(400).send(html);
   }
 
   // Exchange code for token server-side
@@ -244,6 +266,7 @@ export default async function handler(
     });
 
     // Return HTML that posts success message to parent window
+    const nonce = generateCspNonce();
     const html = `
 <!DOCTYPE html>
 <html>
@@ -284,82 +307,57 @@ export default async function handler(
     <div class="spinner"></div>
     <p>Completing authentication...</p>
   </div>
-  <script>
+  <script nonce="${nonce}">
     (function() {
-      console.log('[OAuth Callback] Page loaded');
-      console.log('[OAuth Callback] window.opener:', !!window.opener);
-      console.log('[OAuth Callback] window.opener.closed:', window.opener?.closed);
-      console.log('[OAuth Callback] window.location.origin:', window.location.origin);
-      
-      // Wait for page to fully render and ensure opener is still available
       setTimeout(() => {
-        console.log('[OAuth Callback] Checking opener after delay...');
-        console.log('[OAuth Callback] window.opener:', !!window.opener);
-        console.log('[OAuth Callback] window.opener.closed:', window.opener?.closed);
-        
-        // CRITICAL: Always store token in localStorage first (fallback if parent window is unavailable)
-        // Since popup and parent share the same origin, localStorage is accessible to both
         try {
-          localStorage.setItem("gittr_github_token", ${JSON.stringify(
+          localStorage.setItem("gittr_github_token", ${safeJsonForInlineScript(
             accessToken
           )});
           localStorage.setItem("gittr_github_profile", JSON.stringify({
-            githubUsername: ${JSON.stringify(userData.login)},
-            githubUrl: ${JSON.stringify(
+            githubUsername: ${safeJsonForInlineScript(userData.login)},
+            githubUrl: ${safeJsonForInlineScript(
               `https://github.com/${userData.login}`
             )},
-            githubId: ${JSON.stringify(userData.id)},
-            avatarUrl: ${JSON.stringify(userData.avatar_url)}
+            githubId: ${safeJsonForInlineScript(userData.id)},
+            avatarUrl: ${safeJsonForInlineScript(userData.avatar_url)}
           }));
-          console.log('[OAuth Callback] Token stored in localStorage as fallback');
         } catch (storageError) {
           console.error('[OAuth Callback] Failed to store token in localStorage:', storageError);
         }
-        
+
         const message = {
           type: 'GITHUB_OAUTH_CALLBACK',
           success: true,
-          state: ${JSON.stringify(stateStr)},
-          accessToken: ${JSON.stringify(accessToken)},
-          githubUsername: ${JSON.stringify(userData.login)},
-          githubUrl: ${JSON.stringify(`https://github.com/${userData.login}`)},
-          githubId: ${JSON.stringify(userData.id)},
-          avatarUrl: ${JSON.stringify(userData.avatar_url)}
+          state: ${safeJsonForInlineScript(stateStr)},
+          accessToken: ${safeJsonForInlineScript(accessToken)},
+          githubUsername: ${safeJsonForInlineScript(userData.login)},
+          githubUrl: ${safeJsonForInlineScript(
+            `https://github.com/${userData.login}`
+          )},
+          githubId: ${safeJsonForInlineScript(userData.id)},
+          avatarUrl: ${safeJsonForInlineScript(userData.avatar_url)}
         };
-        
+
         if (window.opener && !window.opener.closed) {
           try {
-            console.log('[OAuth Callback] Posting message to origin:', window.location.origin);
-            console.log('[OAuth Callback] Message type:', message.type);
-            console.log('[OAuth Callback] Has token:', !!message.accessToken);
-            console.log('[OAuth Callback] Username:', message.githubUsername);
-            
-            // Send message multiple times to ensure it's received (in case of timing issues)
             window.opener.postMessage(message, window.location.origin);
-            console.log('[OAuth Callback] Message sent successfully (attempt 1)');
-            
-            // Retry sending the message after a short delay
             setTimeout(() => {
               if (window.opener && !window.opener.closed) {
                 window.opener.postMessage(message, window.location.origin);
-                console.log('[OAuth Callback] Message sent successfully (attempt 2)');
               }
             }, 500);
-            
-            // Show success message
+
             const container = document.querySelector('.container');
             if (container) {
               container.innerHTML = '<p style="color: #4ade80; font-size: 1.2rem;">✓ Authentication successful!</p><p style="color: #9ca3af; margin-top: 1rem;">Closing window...</p>';
             }
-            
-            // Wait longer before closing to ensure message is received
+
             setTimeout(() => {
-              console.log('[OAuth Callback] Closing popup after 3 seconds');
               window.close();
-            }, 3000); // Increased to 3 seconds
+            }, 3000);
           } catch (e) {
             console.error('[OAuth Callback] Error posting message:', e);
-            // Token is already stored in localStorage, so redirect with success
             const container = document.querySelector('.container');
             if (container) {
               container.innerHTML = '<p style="color: #4ade80;">Authentication successful!</p><p style="color: #9ca3af;">Redirecting...</p>';
@@ -369,8 +367,6 @@ export default async function handler(
             }, 2000);
           }
         } else {
-          console.warn('[OAuth Callback] No opener or opener is closed. Token stored in localStorage, redirecting.');
-          // Token is already stored in localStorage, so redirect with success
           const container = document.querySelector('.container');
           if (container) {
             container.innerHTML = '<p style="color: #4ade80;">Authentication successful!</p><p style="color: #9ca3af;">Redirecting...</p>';
@@ -386,13 +382,14 @@ export default async function handler(
 </html>
     `;
 
-    res.setHeader("Content-Type", "text/html");
+    setCallbackHtmlHeaders(res, nonce);
     return res.status(200).send(html);
   } catch (error: any) {
     console.error("GitHub OAuth error:", error);
     const errorMessage =
       error?.message || error?.toString() || "OAuth flow failed";
-    const errorStr = JSON.stringify(errorMessage);
+    const safeErrorJson = safeJsonForInlineScript(errorMessage);
+    const nonce = generateCspNonce();
     const html = `
 <!DOCTYPE html>
 <html>
@@ -417,20 +414,21 @@ export default async function handler(
 </head>
 <body>
   <div class="container">
-    <p style="color: #f87171;">Authentication failed: ${errorMessage}</p>
+    <p style="color: #f87171;">Authentication failed: ${escapeHtml(
+      errorMessage
+    )}</p>
   </div>
-  <script>
+  <script nonce="${nonce}">
     (function() {
-      console.error('[OAuth Callback] Error:', ${errorStr});
       setTimeout(() => {
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage({
             type: 'GITHUB_OAUTH_CALLBACK',
-            error: ${errorStr}
+            error: ${safeErrorJson}
           }, window.location.origin);
           setTimeout(() => window.close(), 1000);
         } else {
-          window.location.href = '/settings/ssh-keys?error=' + encodeURIComponent(${errorStr});
+          window.location.href = '/settings/ssh-keys?error=' + encodeURIComponent(${safeErrorJson});
         }
       }, 100);
     })();
@@ -438,7 +436,7 @@ export default async function handler(
 </body>
 </html>
     `;
-    res.setHeader("Content-Type", "text/html");
+    setCallbackHtmlHeaders(res, nonce);
     return res.status(200).send(html);
   }
 }

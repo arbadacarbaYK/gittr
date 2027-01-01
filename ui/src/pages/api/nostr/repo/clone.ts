@@ -10,7 +10,7 @@ import {
   sanitizeBridgeRepoName,
 } from "@/lib/utils/sanitize-bridge-repo-name";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { existsSync, readFileSync } from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { nip05, nip19 } from "nostr-tools";
@@ -19,7 +19,7 @@ import { promisify } from "util";
 
 import { mkdir, rename, rm } from "fs/promises";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Opening several files at once used to POST /clone in parallel for the same
@@ -40,7 +40,7 @@ const cloneInFlight = new Map<
 /** True if bare repo at gitDir has at least one commit (valid HEAD). */
 async function bareRepoHasCommits(gitDir: string): Promise<boolean> {
   try {
-    await execAsync(`git --git-dir="${gitDir}" rev-parse --verify HEAD`, {
+    await execFileAsync("git", ["--git-dir", gitDir, "rev-parse", "--verify", "HEAD"], {
       timeout: 15000,
       maxBuffer: 1024,
     });
@@ -378,8 +378,9 @@ export default async function handler(
       );
 
       try {
-        const { stdout, stderr } = await execAsync(
-          `git clone --bare "${normalizedCloneUrl}" "${tempPath}"`,
+        const { stdout, stderr } = await execFileAsync(
+          "git",
+          ["clone", "--bare", "--", normalizedCloneUrl, tempPath],
           {
             timeout: 120000,
             maxBuffer: 10 * 1024 * 1024,

@@ -6,14 +6,14 @@ import {
   parseOwnerRepoFromGitUrl,
 } from "@/lib/utils/detect-git-forge";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import * as fs from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { tmpdir } from "os";
 import * as path from "path";
 import { promisify } from "util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /** Vercel / long-running host — git clone can be slow */
 export const maxDuration = 300;
@@ -108,8 +108,9 @@ async function cloneAndExtractFiles(sourceUrl: string): Promise<{
           fs.rmSync(tempDir, { recursive: true, force: true });
         }
         fs.mkdirSync(tempDir, { recursive: true });
-        const result = await execAsync(
-          `git clone --depth 1 "${attempt}" "${tempDir}"`,
+        const result = await execFileAsync(
+          "git",
+          ["clone", "--depth", "1", "--", attempt, tempDir],
           { timeout: 120000, maxBuffer: 10 * 1024 * 1024 }
         );
         const stderr = result.stderr || "";
@@ -137,8 +138,9 @@ async function cloneAndExtractFiles(sourceUrl: string): Promise<{
 
     let defaultBranch = "main";
     try {
-      const { stdout: branchOutput } = await execAsync(
-        `git -C "${tempDir}" rev-parse --abbrev-ref HEAD`,
+      const { stdout: branchOutput } = await execFileAsync(
+        "git",
+        ["-C", tempDir, "rev-parse", "--abbrev-ref", "HEAD"],
         { timeout: 5000 }
       );
       defaultBranch = branchOutput.trim() || "main";
@@ -148,8 +150,9 @@ async function cloneAndExtractFiles(sourceUrl: string): Promise<{
 
     let branches: string[] = [defaultBranch];
     try {
-      const { stdout: branchesOutput } = await execAsync(
-        `git -C "${tempDir}" branch -r --format="%(refname:short)"`,
+      const { stdout: branchesOutput } = await execFileAsync(
+        "git",
+        ["-C", tempDir, "branch", "-r", "--format=%(refname:short)"],
         { timeout: 5000 }
       );
       branches = branchesOutput

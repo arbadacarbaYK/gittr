@@ -7,6 +7,14 @@ import {
   consentAllowsEvent,
   getNotificationConsent,
 } from "@/lib/notifications/notification-consent-store";
+import {
+  USER_TRIGGERED_EVENT_KEYS,
+  checkActorNotificationRateLimit,
+  containsEmbeddedUrl,
+  hasValidInternalNotifySecret,
+  isAllowedNotificationUrl,
+  verifyNotificationNip98Auth,
+} from "@/lib/notifications/deliver-security";
 import { sendPlatformNostrNotification } from "@/lib/notifications/platform-nostr-dm";
 import { DEFAULT_PREFS, type EventKey } from "@/lib/notifications/prefs";
 import { sendTelegramDmToChat } from "@/lib/notifications/telegram-outbound";
@@ -18,6 +26,13 @@ const EVENT_KEYS = new Set<string>(Object.keys(DEFAULT_PREFS.events));
 /**
  * Deliver a notification to a recipient using THEIR registered consent
  * (not the actor's browser localStorage).
+ *
+ * Unified authenticated delivery endpoint:
+ * - Server / bots (`cve-bot`, internal services): `x-gittr-internal-secret`
+ * - Logged-in UI users (`sendNotification`): NIP-98 (`Authorization: Nostr <base64(kind 27235)>`)
+ *
+ * Always requires explicit opt-in consent in `notifications-consent.json`,
+ * strict non-`/api/` `gittr.space` URL allowlisting, and per-actor rate limits.
  *
  * POST { recipientPubkey, eventType, title, message, url? }
  */
@@ -33,6 +48,28 @@ export default async function handler(
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "method_not_allowed" });
+  }
+
+  const isInternal = hasValidInternalNotifySecret({
+    configuredSecret: process.env.GITTR_INTERNAL_NOTIFY_SECRET,
+    headerSecret: req.headers["x-gittr-internal-secret"],
+    authorizationHeader: req.headers.authorization,
+  });
+
+  let actorPubkey: string | null = null;
+  if (!isInternal) {
+    const nip98 = verifyNotificationNip98Auth({
+      authorizationHeader: req.headers.authorization,
+      expectedPath: "/api/notifications/deliver",
+    });
+    if (!nip98.ok) {
+      return res.status(401).json({
+        error: "unauthorized",
+        message: "Valid internal secret or signed NIP-98 Nostr auth required",
+        reason: nip98.reason,
+      });
+    }
+    actorPubkey = nip98.pubkey;
   }
 
   const rateLimitResult = await rateLimiters.notifications(req as any);
@@ -53,6 +90,14 @@ export default async function handler(
     return res.status(400).json({ error: "invalid_event_type" });
   }
 
+  const key = String(eventType) as EventKey;
+  if (!isInternal && !USER_TRIGGERED_EVENT_KEYS.has(key)) {
+    return res.status(403).json({
+      error: "forbidden_event_type",
+      message: "This notification type can only be dispatched by gittr services",
+    });
+  }
+
   const titleText = String(title);
   const messageText = String(message);
   const urlText = url ? String(url) : undefined;
@@ -64,8 +109,50 @@ export default async function handler(
     return res.status(400).json({ error: "payload_too_large" });
   }
 
-  const key = String(eventType) as EventKey;
+  if (
+    !isInternal &&
+    (containsEmbeddedUrl(titleText) || containsEmbeddedUrl(messageText))
+  ) {
+    return res.status(400).json({
+      error: "embedded_url_not_allowed",
+      message: "Use the url field for gittr.space links",
+    });
+  }
+
+  const allowedOrigins = [
+    "https://gittr.space",
+    process.env.NEXT_PUBLIC_SITE_URL,
+  ].filter(Boolean) as string[];
+  if (!isAllowedNotificationUrl(urlText, allowedOrigins)) {
+    return res.status(400).json({
+      error: "invalid_url",
+      message: "Notification URL must target a non-API page on gittr.space",
+    });
+  }
+
+  if (!isInternal && actorPubkey) {
+    const actorRate = checkActorNotificationRateLimit(
+      actorPubkey,
+      String(recipientPubkey)
+    );
+    if (!actorRate.allowed) {
+      return res.status(429).json({
+        error: "rate_limited",
+        reason: actorRate.reason,
+      });
+    }
+  }
+
   const consent = getNotificationConsent(String(recipientPubkey));
+
+  // Explicit opt-in ONLY — never send unsolicited platform DMs to unregistered pubkeys.
+  if (!consent) {
+    return res.status(200).json({
+      status: "skipped",
+      reason: "no_consent_record",
+      eventType: key,
+    });
+  }
 
   if (!consentAllowsEvent(consent, key)) {
     return res.status(200).json({
@@ -75,12 +162,8 @@ export default async function handler(
     });
   }
 
-  const wantNostr = consent
-    ? consent.nostr
-    : DEFAULT_PREFS.channels.nostr.enabled;
-  const wantTelegram = consent
-    ? consent.telegram
-    : DEFAULT_PREFS.channels.telegram.enabled;
+  const wantNostr = Boolean(consent.nostr);
+  const wantTelegram = Boolean(consent.telegram);
 
   if (!wantNostr && !wantTelegram) {
     return res.status(200).json({

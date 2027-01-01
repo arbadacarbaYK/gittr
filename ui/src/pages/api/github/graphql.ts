@@ -23,8 +23,21 @@ export default async function handler(
   }
 
   const { query, variables } = req.body || {};
-  if (!query || typeof query !== "string") {
-    return res.status(400).json({ error: "query string is required" });
+  if (!query || typeof query !== "string" || query.length > 16384) {
+    return res.status(400).json({ error: "valid query string is required" });
+  }
+
+  // Read-only guard: never allow mutations, subscriptions, schema introspection,
+  // or viewer/token-identity queries via the shared GITHUB_PLATFORM_TOKEN.
+  const stripped = query.replace(/#[^\n]*/g, "").trim();
+  if (
+    !/^(query\b|\{)/i.test(stripped) ||
+    /\b(mutation|subscription|viewer)\b/i.test(stripped) ||
+    /__(schema|type)\b/i.test(stripped)
+  ) {
+    return res.status(403).json({
+      error: "Only read-only public repository/project GraphQL queries are allowed",
+    });
   }
 
   const platformToken = process.env.GITHUB_PLATFORM_TOKEN || null;

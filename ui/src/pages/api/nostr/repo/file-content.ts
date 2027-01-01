@@ -6,15 +6,16 @@ import {
 import { fileBytesLookLikeText } from "@/lib/git/file-bytes-look-like-text";
 import { assertRepoReadAccess } from "@/lib/repo-read-access";
 import { isAbsurdRepoPath } from "@/lib/repos/repo-path-sanity";
+import { sanitizeGitBranchArg } from "@/lib/security/oauth-callback-html";
 import { resolveBridgeRepoPath } from "@/lib/utils/sanitize-bridge-repo-name";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { existsSync } from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { nip05, nip19 } from "nostr-tools";
 import { promisify } from "util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /** child_process may return stderr/stdout as Buffer — never call .substring on it raw */
 function execErrToString(v: unknown): string {
@@ -251,9 +252,11 @@ export default async function handler(
 
     // Empty bare repo (bridge created dir but no commits) — avoid git show + Buffer/stderr bugs
     try {
-      await execAsync(`git --git-dir="${repoPath}" rev-parse --verify HEAD`, {
-        timeout: 5000,
-      });
+      await execFileAsync(
+        "git",
+        ["--git-dir", repoPath, "rev-parse", "--verify", "HEAD"],
+        { timeout: 5000 }
+      );
     } catch {
       return res.status(404).json({
         error: "Repository exists but has no commits on this server",
@@ -305,11 +308,18 @@ export default async function handler(
     let found = false;
 
     for (const candidate of branchCandidates) {
+      const safeCandidate = sanitizeGitBranchArg(candidate);
+      if (!safeCandidate) continue;
       try {
-        await execAsync(
-          `git --git-dir="${repoPath}" rev-parse --verify ${JSON.stringify(
-            candidate
-          )}^{commit}`,
+        await execFileAsync(
+          "git",
+          [
+            "--git-dir",
+            repoPath,
+            "rev-parse",
+            "--verify",
+            `${safeCandidate}^{commit}`,
+          ],
           { timeout: 5000 }
         );
       } catch {
@@ -317,9 +327,9 @@ export default async function handler(
       }
 
       try {
-        const escapedBranch = candidate.replace(/"/g, '\\"');
-        const result = await execAsync(
-          `git --git-dir="${repoPath}" show "${escapedBranch}:${escapedFilePath}"`,
+        const result = await execFileAsync(
+          "git",
+          ["--git-dir", repoPath, "show", `${safeCandidate}:${filePathStr}`],
           {
             timeout: 10000,
             maxBuffer: 10 * 1024 * 1024,
