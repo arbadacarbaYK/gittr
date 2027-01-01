@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildBlockedPhishingCallbackHtml,
   buildOAuthCallbackCsp,
+  buildStaticSecurityNoticeCsp,
   escapeHtml,
+  OFFICIAL_GITTR_NPUB_URL,
   safeJsonForInlineScript,
   sanitizeGitBranchArg,
   sanitizeOAuthErrorDescription,
   sanitizeOAuthErrorSlug,
   sanitizeOAuthState,
   sanitizePushSessionId,
+  SECURITY_POSTMORTEM_NOTE_URL,
 } from "./oauth-callback-html";
 
 describe("oauth-callback-html security helpers", () => {
@@ -58,6 +62,19 @@ describe("oauth-callback-html security helpers", () => {
     expect(csp).toContain("script-src 'nonce-abc123=='");
     expect(csp).toContain("connect-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+  });
+
+  it("serves a static zero-JS phishing warning page with post-mortem link", () => {
+    const csp = buildStaticSecurityNoticeCsp();
+    expect(csp).toContain("script-src 'none'");
+    expect(csp).toContain("connect-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+
+    const html = buildBlockedPhishingCallbackHtml();
+    expect(html.toLowerCase()).not.toContain("<script");
+    expect(html).toContain(SECURITY_POSTMORTEM_NOTE_URL);
+    expect(html).toContain(OFFICIAL_GITTR_NPUB_URL);
+    expect(html).toContain("https://github.com/settings/applications");
   });
 
   it("blocks shell injection payloads in pushSessionId", () => {

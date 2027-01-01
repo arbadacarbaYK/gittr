@@ -1,6 +1,8 @@
 import { handleOptionsRequest, setCorsHeaders } from "@/lib/api/cors";
 import {
+  buildBlockedPhishingCallbackHtml,
   buildOAuthCallbackCsp,
+  buildStaticSecurityNoticeCsp,
   escapeHtml,
   generateCspNonce,
   safeJsonForInlineScript,
@@ -17,6 +19,15 @@ function setCallbackHtmlHeaders(res: NextApiResponse, nonce: string): void {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+}
+
+function sendBlockedPhishingNotice(res: NextApiResponse): void {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Security-Policy", buildStaticSecurityNoticeCsp());
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.status(400).send(buildBlockedPhishingCallbackHtml());
 }
 
 function sendPlainError(
@@ -53,7 +64,7 @@ export default async function handler(
   if (error !== undefined) {
     const safeError = sanitizeOAuthErrorSlug(error);
     if (!safeError) {
-      return sendPlainError(res, 400, "Invalid OAuth error parameter.");
+      return sendBlockedPhishingNotice(res);
     }
     const safeDesc = sanitizeOAuthErrorDescription(req.query.error_description);
     const nonce = generateCspNonce();
