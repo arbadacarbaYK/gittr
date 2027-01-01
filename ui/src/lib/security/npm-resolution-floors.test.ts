@@ -219,4 +219,20 @@ describe("npm resolution floors (Dependencies tab / OSV)", () => {
       expect(gte(resolutionFloor(match[1]!), [4, 6, 6])).toBe(true);
     }
   });
+
+  it("pins ws at the CVE-2026-162250 / CVE-2026-162251 floor", () => {
+    expect(gte(resolutionFloor(pkg.dependencies?.ws || ""), [8, 23, 4])).toBe(
+      true
+    );
+    expect(gte(resolutionFloor(resolutions.ws), [8, 23, 4])).toBe(true);
+
+    const lock = readFileSync(join(uiRoot, "yarn.lock"), "utf8");
+    const resolved = [
+      ...lock.matchAll(/^"?ws@[^:\n]+:\n  version "(\d+\.\d+\.\d+)"/gm),
+    ];
+    expect(resolved.length).toBeGreaterThan(0);
+    for (const match of resolved) {
+      expect(gte(resolutionFloor(match[1]!), [8, 23, 4])).toBe(true);
+    }
+  });
 });

@@ -4,19 +4,22 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
+User=git-nostr
+Group=git-nostr
 WorkingDirectory=/opt/ngit/ui
 ExecStart=/usr/bin/npm start
 Restart=always
 RestartSec=10
-# 15 Gi hosts: room to breathe; still restart before a runaway process fills the box.
+NoNewPrivileges=true
+PrivateTmp=true
+# 15 Gi hosts: room to breathe; still restart before a runaway process fills the box.
 MemoryHigh=3G
 MemoryMax=4G
 OOMPolicy=stop
 Environment=NODE_ENV=production
 Environment=NODE_OPTIONS=--max-old-space-size=3072
 Environment="GIT_NOSTR_BRIDGE_REPOS_DIR=/home/git-nostr/git-nostr-repositories"
-Environment="HOME=/root"
+Environment="HOME=/home/git-nostr"
 StandardOutput=journal
 StandardError=journal
 
