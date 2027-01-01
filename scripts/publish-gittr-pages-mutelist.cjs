@@ -5,36 +5,73 @@
  */
 const fs = require("fs");
 const path = require("path");
+
+function loadNostrTools() {
+  const candidates = [
+    "nostr-tools",
+    path.join(__dirname, "../ui/node_modules/nostr-tools"),
+    "/opt/ngit/ui/node_modules/nostr-tools",
+  ];
+  for (const candidate of candidates) {
+    try {
+      return require(candidate);
+    } catch {
+      // try the next install location
+    }
+  }
+  throw new Error("Cannot find nostr-tools (install ui deps or set NODE_PATH)");
+}
+
 const {
   finishEvent,
   nip19,
   SimplePool,
   getPublicKey,
   verifySignature,
-} = require("nostr-tools");
+} = loadNostrTools();
 
 const MUTE_LIST_KIND = 10000;
+const COMPROMISED_PLATFORM_PUBKEY =
+  "9f07e82e3af121ec0172233d5eff87a914f28a0e3bba809983fc5050299900b8";
+const MUTE_NSEC_FILE =
+  process.env.GITTR_PAGES_MUTE_NSEC_FILE ||
+  "/opt/ngit/infra/nsite-gateway/.gittr-pages-mute-nsec";
 
 const UI_ENV = process.env.UI_ENV_LOCAL || "/opt/ngit/ui/.env.local";
 const RELAYS = (
   process.env.NOSTR_RELAYS ||
-  "wss://relay.damus.io,wss://nos.lol,wss://relay.primal.net,wss://relay.nostr.band,wss://nsite.run"
+  "wss://relay.gittr.space,wss://relay.damus.io,wss://relay.primal.net,wss://purplepag.es,wss://nos.lol,wss://relay.nostr.band"
 )
   .split(/[\s,;]+/)
   .map((s) => s.trim())
   .filter(Boolean);
 
+function nsecFromEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return "";
+  const text = fs.readFileSync(filePath, "utf8");
+  const m = text.match(/^NOSTR_NSEC=(.+)$/m);
+  if (!m) return "";
+  return m[1].trim().replace(/^["']|["']$/g, "");
+}
+
 function readNsec() {
-  const raw =
-    process.env.GITTR_PAGES_MUTE_NSEC ||
-    process.env.CURATION_USER ||
-    "";
-  if (raw.startsWith("nsec1")) {
+  const candidates = [
+    process.env.GITTR_PAGES_MUTE_NSEC || "",
+    process.env.CURATION_USER || "",
+    fs.existsSync(MUTE_NSEC_FILE)
+      ? fs.readFileSync(MUTE_NSEC_FILE, "utf8").trim()
+      : "",
+    nsecFromEnvFile(UI_ENV),
+  ];
+  for (const raw of candidates) {
+    if (!raw.startsWith("nsec1")) continue;
     const decoded = nip19.decode(raw);
     if (decoded.type !== "nsec") throw new Error("Invalid nsec");
     return decoded.data;
   }
-  throw new Error("Set GITTR_PAGES_MUTE_NSEC or CURATION_USER=nsec1…");
+  throw new Error(
+    "Set GITTR_PAGES_MUTE_NSEC, or put the current platform nsec in the mute nsec file / ui/.env.local",
+  );
 }
 
 function blocklistHexFromUiEnv() {
@@ -101,6 +138,11 @@ async function main() {
   const sk = readNsec();
   const pubkey = getPublicKey(sk);
   console.log("Curator pubkey:", pubkey);
+  if (pubkey === COMPROMISED_PLATFORM_PUBKEY) {
+    throw new Error(
+      "Refusing to sign the mute list with the compromised platform key",
+    );
+  }
 
   const pool = new SimplePool();
   const blocklist = blocklistHexFromUiEnv();
@@ -158,6 +200,9 @@ async function main() {
   }
 
   console.log("Publishing kind 10000 with", mergedP.length, "public p tags");
+  for (const hex of mergedP) {
+    console.log(" ", nip19.npubEncode(hex), hex);
+  }
   const results = await Promise.all(
     RELAYS.map(
       (url) =>

@@ -12,7 +12,7 @@ Pages and the website hide **pubkeys** (kind `10000`). The relay’s IP block li
 
 hzrd149 did **not** invent kind `10000`. It is **[NIP-51](https://github.com/nostr-protocol/nips/blob/master/51.md)** (standard Nostr lists). His gateway (**v3.6.2+**) added **curation**: with **`CURATION_USER`**, the gateway **loads** a curator’s kind `10000` list from relays and hides public **`p`** tags from the built-in home page and **`/status`**. We use that in production.
 
-What **we** added on top: apply the same mutes on **`manifests.json`**, merge **`PUBLISHER_BLOCKLIST`** into the operator’s kind `10000` via **`scripts/publish-curation-mutelist.cjs`**, and **`GITTR_SYNC_MUTED_PUBKEYS`** on deploy until relays have caught up (`src/helpers/gittr-muted-pubkeys.ts`).
+What **we** added on top: apply the same mutes on **`manifests.json`**, merge **`PUBLISHER_BLOCKLIST`** into the operator’s kind `10000` via **`scripts/publish-gittr-pages-mutelist.cjs`**, and **`GITTR_SYNC_MUTED_PUBKEYS`** on deploy until relays have caught up (`src/helpers/gittr-muted-pubkeys.ts`).
 
 A muted pubkey is **not served**. `*.pages.gittr.space` returns **410** before any blob is fetched, including snapshot hostnames once the event author is known. Hiding the directory row is not enough: Pages streams files from whatever Blossom server the site lists, so a blossom.gittr.space upload ban still left the site online on Hetzner’s IP. Blossom upload restrictions and Pages serving are separate. Blocking a publisher means the blocklist (gateway env) **and** a gateway rebuild, then restart. An exact nginx `server_name` returning 410 is the extra lock for a hostname that must stay dead even if the gateway is briefly on the old image.
 
@@ -36,13 +36,16 @@ If you publish a list with **only** the new pubkey, you **replace** the whole li
    - Using **`nsec` in gateway `CURATION_USER`** makes the gateway try to **decrypt hidden mutes**; a broken encrypted list can log `Failed to load curator mute list` even when public `p` tags are fine.
    - `GITTR_SYNC_MUTED_PUBKEYS=…` — optional backup until the mute list is on relays (deploy syncs from blocklist).
 
-2. **Publish / update the mute list** (once per blocked pubkey):
+2. **Publish / update the mute list** (once per blocked pubkey). Adding a pubkey to `NEXT_PUBLIC_PUBLISHER_BLOCKLIST` hides it on the website and, after gateway sync, returns Pages **410**. That env change does **not** update the public Nostr mute list. Run the publish script after every blocklist change, signed with the **current** platform key (`gittr@gittr.space` in `.well-known/nostr.json`). Gateway `CURATION_USER` is hex, so do not export that hex as the signing secret.
 
    ```bash
-   export CURATION_USER="$(grep ^CURATION_USER= /opt/ngit/infra/nsite-gateway/.env | cut -d= -f2-)"
+   export GITTR_PAGES_MUTE_NSEC="$(tr -d '\n\r ' </opt/ngit/infra/nsite-gateway/.gittr-pages-mute-nsec)"
+   export NOSTR_RELAYS="wss://relay.gittr.space,wss://relay.damus.io,wss://relay.primal.net,wss://purplepag.es"
    node /opt/ngit/scripts/publish-gittr-pages-mutelist.cjs
    cd /opt/ngit/infra/nsite-gateway && docker compose -f docker-compose.yml -f docker-compose.gittr-gateway.yml up -d
    ```
+
+   `relay.gittr.space` stores kind `10000` only when **`10000` is in Pyramid `open_kinds_spec`**. The mute nsec file must match the live platform key, not a rotated-away key.
 
 3. **Restart gateway** after publish so it reloads the mute list (or wait for `CURATION_REFRESH`, default 600s).
 

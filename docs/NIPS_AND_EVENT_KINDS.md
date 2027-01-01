@@ -106,8 +106,8 @@ To keep event behavior consistent with other major NIP-34 clients (including ngi
 ### NIP-51: Lists
 
 - **Purpose**: Standard user list events (NIP-51 “standard lists”)
-- **Usage**: **Watch** on a repo (with NIP-07): publishes your followed-Git-repositories list so other clients can read it from relays.
-- **Event Kind**: `10018` (KIND_GIT_REPOSITORIES_LIST) — _Git repositories list_ (not kind `3000` bookmark lists).
+- **Usage**: **Watch** on a repo (with NIP-07): publishes your followed-Git-repositories list so other clients can read it from relays. gittr also publishes the operator **mute list** as kind `10000` (`d=""`) so Pages and other clients can see which publisher pubkeys gittr hides. Adding a pubkey to the server blocklist is not enough: republish that mute list from the current platform key. See [GITTR_PAGES_CURATION.md](GITTR_PAGES_CURATION.md).
+- **Event Kind**: `10018` (KIND_GIT_REPOSITORIES_LIST) — _Git repositories list_ (not kind `3000` bookmark lists). Kind `10000` is the mute list.
 - **Tags**:
   - `a[]` only: each value is a **repository address** `30617:<64-hex-owner-pubkey>:<repositoryName>` (same shape as elsewhere in NIP-34 interop). There is no per-repo “patch” event: **each publish carries the full current set** of `a` tags; relays treat the latest `10018` from your pubkey as the replaceable list. That is spec behavior, not data loss — you are **replacing the list document** with old entries **plus** adds/removes computed in the client.
 - **gittr UI behavior** (`ui/src/app/[entity]/[repo]/layout-client.tsx`): reads `gittr_watched_repos` from `localStorage`, computes `nextWatched` (either `[...watched, repoId]` or `watched` minus this repo), maps each watched `entity/repo` to a `30617:…` address using `gittr_repos` cache where possible, then publishes **one** signed `10018` whose `a` tags are that full set (current repo is always included on follow via `repoAddress` when hex owner is known). **Caveat:** if a watched repo’s owner cannot be resolved to hex from the local repo cache, that row may be omitted from the **published** list while still remaining in `gittr_watched_repos` until cache improves.
@@ -474,6 +474,7 @@ relay:
 | 1632  | NIP-34       | Status: Closed         | Issue/PR closed                               |
 | 1633  | NIP-34       | Status: Draft          | Issue/PR/patch set to draft                   |
 | 1985  | NIP-32       | Label Overlay          | Post-hoc labels and metadata overlays         |
+| 10000 | NIP-51       | Mute List              | Operator Pages/publisher mute list            |
 | 10018 | NIP-51       | Git Repositories List  | Followed repositories list                    |
 | 10317 | NIP-34       | User GRASP List        | Preferred GRASP servers for NIP-34 activity   |
 | 30078 | NIP-78       | Notification prefs     | `d=gittr/notifications` channels+events       |
