@@ -40,7 +40,7 @@ Start here:
 
 | Doc | When |
 |-----|------|
-| [INCIDENT-2026-12-30.md](INCIDENT-2026-12-30.md) | 30–31 Dec 2026 incident: timeline, IOCs, hashes, and response steps other operators can reuse |
+| [INCIDENT-2026-12-30.md](INCIDENT-2026-12-30.md) | 30–31 Dec 2026 incident: timeline, IOCs, hashes, and a ban/mute tick list for other hosts |
 | [GITTR_PAGES_CURATION.md](GITTR_PAGES_CURATION.md) | Pages publisher blocklist and public kind `10000` mute list |
 | [BRIDGE_PUSH_DEBUGGING.md](BRIDGE_PUSH_DEBUGGING.md) | Push failures |
 | [CLI_PUSH_EXAMPLE.md](CLI_PUSH_EXAMPLE.md) | HTTP push API |
